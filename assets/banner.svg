@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="SWARMZ — Cross-Harness Multi-Agent Swarm Skill and Live Studio">
+  <title>SWARMZ — Cross-Harness Multi-Agent Swarm Skill &amp; Live Studio</title>
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#121A2C" stroke-width="1"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#E6EDF3"/>
+    </pattern>
+    <radialGradient id="glowPurple" cx="18%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#060912" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="72%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#060912" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowMagenta" cx="92%" cy="88%" r="40%">
+      <stop offset="0%" stop-color="#FF2A6D" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#060912" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Midnight Void Background + Ambient Glows -->
+  <rect width="1200" height="280" fill="#060912"/>
+  <rect width="1200" height="280" fill="url(#glowPurple)"/>
+  <rect width="1200" height="280" fill="url(#glowCyan)"/>
+  <rect width="1200" height="280" fill="url(#glowMagenta)"/>
+
+  <!-- 48px Tactical Blueprint Grid -->
+  <rect width="1200" height="280" fill="url(#grid)" opacity="0.65"/>
+
+  <!-- Outer Pixel-Cabinet Frame -->
+  <rect x="16" y="16" width="1168" height="248" fill="#0B0E18" fill-opacity="0.68" stroke="#24324F" stroke-width="2"/>
+  <rect x="24" y="24" width="1152" height="232" fill="none" stroke="#16223A" stroke-width="1"/>
+
+  <!-- Neon Corner Accents (Cyan top-left / Magenta bottom-right) -->
+  <g shape-rendering="crispEdges">
+    <rect x="16" y="16" width="44" height="4" fill="#00E5FF"/>
+    <rect x="16" y="16" width="4" height="44" fill="#00E5FF"/>
+    <rect x="1140" y="16" width="44" height="4" fill="#8B5CF6"/>
+    <rect x="1180" y="16" width="4" height="28" fill="#8B5CF6"/>
+    <rect x="16" y="260" width="44" height="4" fill="#8B5CF6"/>
+    <rect x="16" y="236" width="4" height="28" fill="#8B5CF6"/>
+    <rect x="1140" y="260" width="44" height="4" fill="#FF2A6D"/>
+    <rect x="1180" y="220" width="4" height="44" fill="#FF2A6D"/>
+
+    <!-- Subtle Fiber-Optic Accent Traces -->
+    <rect x="318" y="140" width="54" height="2" fill="#00E5FF" opacity="0.5"/>
+    <rect x="310" y="138" width="6" height="6" fill="#00E5FF"/>
+    <rect x="970" y="64" width="150" height="2" fill="#24324F"/>
+    <rect x="1096" y="60" width="10" height="10" fill="#39FF88"/>
+    <rect x="1114" y="60" width="10" height="10" fill="#00E5FF"/>
+    <rect x="1132" y="60" width="10" height="10" fill="#FF2A6D"/>
+    <rect x="1150" y="60" width="10" height="10" fill="#FFD166"/>
+
+    <!-- Right-side Mini Pixel Stars -->
+    <rect x="1050" y="108" width="4" height="4" fill="#00E5FF" opacity="0.7"/>
+    <rect x="1110" y="138" width="4" height="4" fill="#FF2A6D" opacity="0.65"/>
+    <rect x="1076" y="182" width="4" height="4" fill="#8B5CF6" opacity="0.8"/>
+    <rect x="1018" y="152" width="4" height="4" fill="#39FF88" opacity="0.6"/>
+  </g>
+
+  <!-- Signature d43m0n1z3r Purple-Horned Pixel Daemon Mascot (crisp 12px grid) -->
+  <g transform="translate(86, 44)" shape-rendering="crispEdges">
+    <!-- Shadow Pedestal -->
+    <rect x="12" y="176" width="168" height="12" fill="#101829"/>
+    <rect x="24" y="178" width="144" height="4" fill="#24324F"/>
+
+    <!-- Magenta Horns -->
+    <rect x="24" y="0" width="24" height="12" fill="#FF2A6D"/>
+    <rect x="36" y="12" width="24" height="24" fill="#FF2A6D"/>
+    <rect x="144" y="0" width="24" height="12" fill="#FF2A6D"/>
+    <rect x="132" y="12" width="24" height="24" fill="#FF2A6D"/>
+
+    <!-- Purple Body -->
+    <rect x="36" y="36" width="120" height="108" fill="#8B5CF6"/>
+    <rect x="24" y="48" width="12" height="84" fill="#8B5CF6"/>
+    <rect x="156" y="48" width="12" height="84" fill="#8B5CF6"/>
+
+    <!-- Highlight & Shade Pixels -->
+    <rect x="48" y="36" width="96" height="12" fill="#A78BFA"/>
+    <rect x="24" y="120" width="144" height="12" fill="#6D28D9"/>
+    <rect x="36" y="132" width="120" height="12" fill="#6D28D9"/>
+
+    <!-- Legs -->
+    <rect x="48" y="144" width="24" height="24" fill="#6D28D9"/>
+    <rect x="120" y="144" width="24" height="24" fill="#6D28D9"/>
+    <rect x="48" y="160" width="24" height="8" fill="#00E5FF"/>
+    <rect x="120" y="160" width="24" height="8" fill="#00E5FF"/>
+
+    <!-- Glowing Cyan Eyes -->
+    <rect x="54" y="72" width="24" height="24" fill="#060912"/>
+    <rect x="114" y="72" width="24" height="24" fill="#060912"/>
+    <rect x="58" y="76" width="16" height="16" fill="#00E5FF"/>
+    <rect x="118" y="76" width="16" height="16" fill="#00E5FF"/>
+    <rect x="60" y="78" width="6" height="6" fill="#FFFFFF"/>
+    <rect x="120" y="78" width="6" height="6" fill="#FFFFFF"/>
+
+    <!-- Tiny Confident Mouth Pixel -->
+    <rect x="84" y="112" width="24" height="6" fill="#060912"/>
+  </g>
+
+  <!-- Wordmark + Subtitle + Status Readout -->
+  <g transform="translate(398, 0)">
+    <!-- Subtle Offset Chromatic Echo -->
+    <text x="3" y="133" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="88" font-weight="800" letter-spacing="14" fill="#FF2A6D" opacity="0.45">SWARMZ</text>
+    <text x="-2" y="130" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="88" font-weight="800" letter-spacing="14" fill="#00E5FF" opacity="0.45">SWARMZ</text>
+    <text x="0" y="132" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="88" font-weight="800" letter-spacing="14" fill="#E6EDF3">SWARMZ</text>
+
+    <!-- Subtitle -->
+    <text x="2" y="172" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="3.2" fill="#00E5FF">CROSS-HARNESS MULTI-AGENT SWARM SKILL · LIVE STUDIO</text>
+
+    <!-- Status Strip -->
+    <g transform="translate(2, 198)" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="706" height="34" fill="#101829" stroke="#24324F" stroke-width="1"/>
+      <rect x="14" y="12" width="10" height="10" fill="#39FF88"/>
+      <text x="34" y="22" font-family="ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.4" fill="#E6EDF3">CLI-FIRST  ·  4 DRIVERS  ·  GIT WORKTREES  ·  DAEMON ARCADE UI</text>
+    </g>
+  </g>
+
+  <!-- Whisper CRT Scanline Overlay -->
+  <rect width="1200" height="280" fill="url(#scan)" opacity="0.04"/>
+</svg>

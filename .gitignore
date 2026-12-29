@@ -1,0 +1,15 @@
+# Dependencies & builds
+node_modules/
+ui/dist/
+
+# Runtime swarmz state (local-only ledger, locks, worktrees, tokens)
+.swarmz/
+
+# Logs & environment secrets
+*.log
+.env
+.env.*
+
+# OS artifacts
+.DS_Store
+Thumbs.db
