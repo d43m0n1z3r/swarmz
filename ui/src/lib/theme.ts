@@ -188,6 +188,39 @@ export function toggleThemeOverride(
   return syncScheme(root);
 }
 
+export function applyMcpHostTokens(
+  vars: Record<string, string | undefined>,
+  theme?: 'light' | 'dark',
+  root: HTMLElement = document.documentElement,
+): 'light' | 'dark' {
+  const map: Record<string, string> = {
+    '--color-background-primary': '--sw-bg',
+    '--color-background-secondary': '--sw-card',
+    '--color-text-primary': '--sw-fg',
+    '--color-text-secondary': '--sw-muted-fg',
+    '--color-border-primary': '--sw-border',
+    '--color-ring-primary': '--sw-ring',
+    '--font-sans': '--sw-font-sans',
+    '--font-mono': '--sw-font-mono',
+  };
+  for (const [src, dest] of Object.entries(map)) {
+    const val = vars[src];
+    if (typeof val === 'string' && val.trim()) {
+      root.style.setProperty(dest, val.trim());
+    }
+  }
+  const detected =
+    theme ??
+    (parseColorLuminance(vars['--color-background-primary'] ?? '') !== null
+      ? (parseColorLuminance(vars['--color-background-primary'] ?? '')! < 0.5 ? 'dark' : 'light')
+      : 'dark');
+  currentThemeMode = 'host-adaptive';
+  schemeOverride = detected;
+  root.setAttribute('data-theme', 'host-adaptive');
+  root.setAttribute('data-scheme', detected);
+  return detected;
+}
+
 export function observeHostTokens(
   onThemeChange: (scheme: 'light' | 'dark') => void,
   root: HTMLElement = document.documentElement,

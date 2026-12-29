@@ -119,7 +119,15 @@ function drawHiveFrame(
   scheme: 'light' | 'dark',
 ) {
   const isDark = scheme === 'dark';
-  ctx.fillStyle = isDark ? '#060912' : '#f6f8fa';
+  const grad = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, Math.max(width, height) * 0.65);
+  if (isDark) {
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#060912');
+  } else {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(1, '#f0f4f8');
+  }
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
   const ordered = [
@@ -188,11 +196,17 @@ function drawHiveFrame(
       else ctx.lineTo(hx, hy);
     }
     ctx.closePath();
-    ctx.fillStyle = isDark ? '#0b0e18' : '#ffffff';
+    ctx.save();
+    if (isDark) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+    }
+    ctx.fillStyle = isDark ? '#0b1020' : '#ffffff';
     ctx.fill();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.stroke();
+    ctx.restore();
 
     // Progress arc for running/done tasks
     const progress = task?.status === 'done' ? 1 : task?.status === 'verifying' ? 0.8 : task?.status === 'running' ? 0.45 : 0.1;
@@ -439,6 +453,13 @@ export function GraphView({
               <marker id="sw-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#00e5ff" />
               </marker>
+              <filter id="sw-glow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
             {mentionGraph.edges.map((edge, idx) => {
               const from = mentionGraph.nodes.find((n) => n.id === edge.from);
@@ -452,9 +473,10 @@ export function GraphView({
                     x2={to.x}
                     y2={to.y}
                     stroke={edge.isBroadcast ? '#8b5cf6' : '#00e5ff'}
-                    strokeWidth={Math.min(4, 1 + edge.count * 0.6)}
+                    strokeWidth={Math.min(4, 1.2 + edge.count * 0.6)}
                     strokeDasharray={edge.isBroadcast ? '4 4' : undefined}
                     markerEnd="url(#sw-arrow)"
+                    filter="url(#sw-glow)"
                   />
                 </g>
               );
@@ -465,9 +487,10 @@ export function GraphView({
                 style={{ cursor: 'pointer' }}
                 onClick={() => onSelectInspector({ kind: 'agent', id: node.id })}
               >
-                <circle cx={node.x} cy={node.y} r={24} fill="var(--sw-panel-2, #101829)" stroke="#00e5ff" strokeWidth={2} />
-                <text x={node.x} y={node.y + 4} textAnchor="middle" fill="var(--sw-fg)" fontSize={10}>
-                  {node.id.slice(0, 8)}
+                <circle cx={node.x} cy={node.y} r={30} fill="rgba(0, 229, 255, 0.08)" />
+                <circle cx={node.x} cy={node.y} r={24} fill="var(--sw-panel-2, #101829)" stroke="#00e5ff" strokeWidth={2} filter="url(#sw-glow)" />
+                <text x={node.x} y={node.y + 4} textAnchor="middle" fill="var(--sw-fg)" fontSize={10} fontWeight="bold">
+                  {node.id.slice(0, 10)}
                 </text>
               </g>
             ))}

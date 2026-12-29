@@ -46,11 +46,22 @@ Assign different CLIs and models per role in a single run via `--route`:
 
 ## 2. Secondary Integration Layer (Phase 4 — Antigravity Plugin)
 
-The Phase 4 Antigravity plugin wraps this exact repository root (`skills/swarmz/`, `scripts/`, `ui/`) without duplicating skill files. Planned secondary adapters implement `scripts/lib/adapters/base.mjs`:
+The Phase 4 Antigravity plugin wraps this exact repository root (`plugin.json`, `mcp_config.json`, root `hooks.json`, `rules/AGENTS.md`, `assets/logo.svg`, `skills/swarmz/`, `scripts/`, `ui/`) without duplicating skill files. Install via symlink or copy to `~/.gemini/config/plugins/swarmz/` (or `.agents/plugins/swarmz/`).
 
-| Adapter ID | Underlying Primitive | Role |
-| :--- | :--- | :--- |
-| `antigravity-swarm` | Native `swarm` (`add`, `post_message`, `swarm_wait`) | Mirrors native board events into `.swarmz/events.jsonl` |
-| `antigravity-workflow` | Native `run_workflow` (Python) | Fault-isolated wrapper preventing fail-fast branch loss |
+| Adapter ID | Module | Underlying Primitive | Isolation | Telemetry | Key Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `antigravity-swarm` | `scripts/lib/adapters/antigravity-swarm.mjs` | Native `swarm` (`add`, `post_message`, `swarm_wait`, `model`, `kill`) | `inherit` / `share` / `branch` | `steps_only` | Idempotent `native_seq` mirroring; `[done]` prose stays `agent` provenance; quota triggers `action: "model"` (never `kill`+`add`); `kill` flags dirty-workspace land check. |
+| `antigravity-workflow` | `scripts/lib/adapters/antigravity-workflow.mjs` | Native `run_workflow` (Python 3.8+) | Ephemeral `branch` / `inherit` | `tokens_and_cost` (incl. `cache_read_tokens`) | Per-branch `try/except` preserving healthy siblings; `BudgetExceeded` re-raised; mandatory `patch_text`/`branch_ref` export; zero-token failures still deduct attempts. |
+| `antigravity-subagent` | `scripts/lib/adapters/antigravity-workflow.mjs` | Native `invoke_subagent` | Shared tree w/ strict lease guard | `steps_only` (or tokens if emitted) | Blocks overlapping concurrent `inherit` leases before dispatch via `checkTaskLeaseClaim()`. |
+
+### MCP App Studio Entrypoints (`daemon/mcp-bridge.mjs`)
+
+- **`aux_pane` (side-pane `+` → Swarmz):** `hideFloatingComposer: true`, supports `sendMessage`, `updateModelContext`, and `toggle-aux-pane` (`fileView`).
+- **`global` (left sidebar → Swarmz):** Conversation-only buttons (`sendMessage`, `updateModelContext`) are automatically hidden; `toggle-aux-pane` falls back to inline `InspectorDrawer`.
+- Verify bundle & plugin layout anytime:
+  ```bash
+  npm --prefix ui run build:mcp
+  node scripts/doctor.mjs --check-plugin --check-bundle
+  ```
 
 Use `portable-cli-worktree` whenever IDE independence or heterogeneous CLI mixes are required.

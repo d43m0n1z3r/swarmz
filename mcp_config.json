@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "swarmz_studio": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/daemon/mcp-bridge.mjs", "--data-dir", "${PLUGIN_DATA}"],
+      "env": {
+        "SWARMZ_UI_HTML": "${PLUGIN_ROOT}/ui/dist/mcp/app.html"
+      }
+    }
+  }
+}

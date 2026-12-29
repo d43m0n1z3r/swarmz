@@ -69,3 +69,27 @@
     - `Error [UNSAFE_BIND]: Refusing non-loopback --bind "0.0.0.0" without --remote-readonly (ADR-010).`
     - **`EXIT=2`** (`ADR-010` verified).
   - Root `package.json` dependency audit: `"dependencies": {}` confirmed (`"version": "0.1.0"`, `"engines": { "node": ">=20.0.0" }`, `"type": "module"`).
+
+## `EV-006` — Phase 4, Real-User Fixes & Isometric Ops Bunker Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `be887e5` (`main`) — Phase 4 (`P4-F01`–`P4-F06`) + post-Phase-4 real-user fixes & Isometric Ops Bunker UI/UX upgrade
+- **Checks Run & Observed Results:**
+  - `npm test` (`node --test tests/*.test.mjs`):
+    - **`tests 98` · `suites 0` · `pass 98` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 4980.810005`** (`exit 0`)
+    - Covered all Phase 1–3 suites plus `mcp-bridge` (including symlinked plugin root regression test), `mcp-bundle` (sole `app.html` `< 10 MiB`, zero external loaders, handler registration order after comment stripping), `antigravity-adapters` (native `swarm`, fault-isolated `run_workflow` with `BudgetExceeded` re-raise, subagent lease checks), and `doctor --check-plugin`.
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `3.19s`, `245 modules`):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-BG7ZV--z.css`: **`12.76 kB`** (`gzip: 3.35 kB`)
+    - `ui/dist/web/assets/index-11C3LCVm.js`: **`557.28 kB`** (`gzip: 164.21 kB`)
+  - `npm --prefix ui run build:mcp` (`tsc --noEmit && vite build --mode mcp`): passed (`exit 0`, `3.21s`, `245 modules`):
+    - `ui/dist/mcp/app.html` (sole output file, renamed from `index.html` **`575.11 kB`** / `gzip: 168.40 kB`): **`561.6 KiB`** self-contained.
+  - `node scripts/doctor.mjs --check-plugin --check-bundle`: passed (`exit 0`) — **`Summary: 11 pass, 1 warn, 0 fail`**:
+    - `[PASS]` `node-version` (`v22.24.0`), `git-worktree` (`git version 2.53.0`), `hooks-location`, `hooks-schema`, `plugin-manifest`, `mcp-config`, `plugin-rules`, `plugin-logo`, `mcp-bundle` (`561.6 KiB`), `duplicate-names`, `cli-drivers` (`claude, codex, opencode, tmux`).
+    - `[WARN]` `swarmz-state-dir`: `.swarmz/` not yet listed in `.git/info/exclude` (run `swarmz init`).
+  - Root `package.json` dependency audit: `"dependencies": {}` preserved; `optionalDependencies`: `@modelcontextprotocol/ext-apps,@modelcontextprotocol/sdk,zod`.
+  - Symlinked MCP bridge handshake (`node "$HOME/.gemini/config/plugins/swarmz/daemon/mcp-bridge.mjs"`): printed `swarmz_studio MCP bridge ready` and returned `serverInfo: { "name": "swarmz_studio", "version": "0.1.0" }`.
+  - Local environment wiring verified: `npm link` (`swarmz 0.1.0`), `~/.config/opencode/skills/swarmz/SKILL.md`, and `~/.config/opencode/commands/swarmz.md`.
+  - Second brain refresh (`graphify update . && node scripts/render-second-brain.mjs`):
+    - Graph rebuilt: **`890 nodes, 2,217 edges, 38 communities`** (curated graph backed up to `2026-12-30/`).
+    - `graphify-out/graph.html` rendered: **`890 nodes, 2,212 edges, 38 clusters, 854.0 KB`**.

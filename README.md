@@ -4,7 +4,7 @@
 
 <br />
 
-<img src="https://img.shields.io/badge/STATUS-PHASES_1--3_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: Phases 1-3 Verified" />
+<img src="https://img.shields.io/badge/STATUS-PHASES_1--4_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: Phases 1-4 Verified" />
 <img src="https://img.shields.io/badge/CLI--FIRST-CLAUDE_%C2%B7_CODEX_%C2%B7_GEMINI_%C2%B7_OPENCODE-00E5FF?style=for-the-badge&logoColor=060912" alt="CLI-First: Claude, Codex, Gemini, OpenCode" />
 <img src="https://img.shields.io/badge/NODE-%3E%3D20_ESM-39FF88?style=for-the-badge&logo=nodedotjs&logoColor=060912" alt="Node >= 20 ESM" />
 <img src="https://img.shields.io/badge/PLAN-24_FEATURES_%C2%B7_11_ADRS-FF2A6D?style=for-the-badge" alt="24 Features, 11 ADRs" />
@@ -131,18 +131,20 @@ flowchart TB
 | **[`dev-plan/phase-3-steering-and-guardrails.md`](./dev-plan/phase-3-steering-and-guardrails.md)** | Auth/CSRF/CAS control API, `--remote-readonly` LAN mode, Steering Bar, stall/budget/repair guardrails, hooks & `doctor.mjs`. | `P3-F01`–`P3-F06` |
 | **[`dev-plan/phase-4-antigravity-plugin.md`](./dev-plan/phase-4-antigravity-plugin.md)** | Secondary Antigravity plugin bundle, MCP App bridge, single-file `<10 MiB` build, native adapters & E2E runbooks. | `P4-F01`–`P4-F06` |
 
-### Implementation (`Phases 1–3` Verified)
+### Implementation (`Phases 1–4` Verified)
 
 | Path | Purpose |
 | :--- | :--- |
-| **[`package.json`](./package.json)** | Root Node `>=20` ESM manifest (`"dependencies": {}`), `swarmz` bin, library exports, and `npm test` scripts. |
+| **[`package.json`](./package.json)** | Root Node `>=20` ESM manifest (`"dependencies": {}`; MCP SDK in `optionalDependencies`), `swarmz` bin, library exports, and `npm test` scripts. |
+| **[`plugin.json`](./plugin.json)** / **[`mcp_config.json`](./mcp_config.json)** | Optional Antigravity plugin bundle (`rules/AGENTS.md`, `assets/logo.svg`, root `hooks.json`, `swarmz_studio` stdio MCP server). |
 | **[`skills/swarmz/SKILL.md`](./skills/swarmz/SKILL.md)** | Progressive-disclosure swarm skill (`78` lines) + `references/` guides and validated `examples/` DAGs. |
-| **[`scripts/swarmz.mjs`](./scripts/swarmz.mjs)** | Unified `swarmz` CLI, plus zero-dep core libraries under `scripts/lib/` (`.swarmz/` store, DAG, leases, worktrees, 4-CLI drivers, `guardrails.mjs`). |
+| **[`scripts/swarmz.mjs`](./scripts/swarmz.mjs)** | Unified `swarmz` CLI, plus zero-dep core libraries under `scripts/lib/` (`.swarmz/` store, DAG, leases, worktrees, 4-CLI drivers, `guardrails.mjs`, Antigravity swarm/workflow adapters). |
 | **[`hooks.json`](./hooks.json)** | Root lifecycle hooks config wired to `scripts/hooks/` (lease guard, tool audit, stop verify gate). |
-| **[`scripts/doctor.mjs`](./scripts/doctor.mjs)** | Environment, hook-schema, and plugin diagnostics (`swarmz doctor`) — `7 pass, 1 warn, 0 fail`. |
+| **[`scripts/doctor.mjs`](./scripts/doctor.mjs)** | Environment, hook-schema, plugin manifest, and MCP bundle diagnostics (`swarmz doctor`) — `11 pass, 1 warn, 0 fail`. |
 | **[`daemon/server.mjs`](./daemon/server.mjs)** | Loopback (`127.0.0.1`) HTTP/SSE/WS daemon with `daemon/auth.mjs` Bearer/CSRF/CAS steering and opt-in `--remote-readonly` `403` write block (`ADR-010`). |
-| **[`ui/`](./ui/)** | React + TypeScript + Vite 4-view **Swarmz Live Studio** (`Stage`, `LivingWorkspace`, `KanbanDiffView`, `GraphView`, `ReplayControls`, `SteeringBar`, GIF89a export). |
-| **[`tests/`](./tests/)** | Automated `node --test` suites (`state-store`, `dag-and-leases`, `cli-drivers`, `daemon-api`, `guardrails`, `doctor`) — `82/82` passing. |
+| **[`daemon/mcp-bridge.mjs`](./daemon/mcp-bridge.mjs)** | Thin stdio MCP App bridge serving `ui://swarmz/app.html`, `open_swarmz` (`aux_pane` & `global`), and 5 app-visibility tools. |
+| **[`ui/`](./ui/)** | React + TypeScript + Vite 4-view **Swarmz Live Studio** (`Stage`, Isometric **Ops Bunker** with moving pixel daemons & Fleet Rail, `KanbanDiffView`, `GraphView`, `ReplayControls`, `SteeringBar`, GIF89a export) + single-file MCP build (`ui/dist/mcp/app.html`). |
+| **[`tests/`](./tests/)** | Automated `node --test` suites (`state-store`, `dag-and-leases`, `cli-drivers`, `daemon-api`, `guardrails`, `doctor`, `mcp-bridge`, `mcp-bundle`, `antigravity-adapters`) — `98/98` passing. |
 
 ### Project Operations & Second Brain
 
@@ -158,6 +160,23 @@ flowchart TB
 
 ---
 
+### Optional Antigravity Plugin Mode (Phase 4)
+
+The repository root doubles as a zero-copy Antigravity plugin (`plugin.json`, `mcp_config.json`, root `hooks.json`, `rules/AGENTS.md`, `assets/logo.svg`). Antigravity is **optional** — Phases 1–3 run standalone with zero IDE dependency:
+
+```bash
+# Install into global Antigravity plugins directory (avoid duplicates with .agents/plugins/swarmz/)
+ln -s "$(pwd)" ~/.gemini/config/plugins/swarmz
+
+# Build single-file MCP App UI bundle and validate plugin manifest/hooks/bundle
+npm --prefix ui run build:mcp
+node scripts/doctor.mjs --check-plugin --check-bundle
+```
+
+Open **`Swarmz`** from the side-pane **`+`** menu (`aux_pane`) or left sidebar (`global`). Manage plugin details via `customization://swarmz` (keyed on the install directory name `swarmz`, never `plugin.json`'s `name`).
+
+---
+
 ## Development Roadmap
 
 ```text
@@ -167,7 +186,7 @@ Phase 1  [P1-F01..F06]  Core Skill · .swarmz/ Store · DAG · Leases/Worktrees 
                    └─▶  Phase 4  [P4-F01..F06]  Secondary Antigravity Plugin · MCP App Bridge · Native Adapters
 ```
 
-> **Current state:** **Phases 1–3 (`P1-F01`–`P3-F06`) are complete and verified** (`82/82` tests passing, UI typecheck & Vite build green, `doctor.mjs` `7 pass, 1 warn, 0 fail`, `ADR-010` unsafe-bind exit `2`, zero root runtime dependencies). Next milestone: **Phase 4 Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`)**.
+> **Current state:** **All 4 phases (`P1-F01`–`P4-F06`) are complete and verified** (`98/98` tests passing, web & single-file MCP Studio bundles built, `doctor.mjs --check-plugin --check-bundle` `11 pass, 1 warn, 0 fail`, `ADR-010` unsafe-bind exit `2`, zero root runtime dependencies). Includes symlink-safe plugin entrypoints, CLI `upsertAgent` registration, and the isometric moving-daemon **Linux Ops Arcade Bunker**. Ready to cut `v0.1.0` when desired.
 
 ---
 

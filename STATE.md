@@ -1,7 +1,7 @@
 # STATE.md — Canonical Project State (`swarmz`)
 
-> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `2b53f38`
-> **Active Stage:** Phases 1–3 Complete & Verified (`82/82` tests, UI built, `doctor.mjs` green) → **Ready for Phase 4 Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`)**
+> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `be887e5`
+> **Active Stage:** Phases 1–4 Complete & Verified (`98/98` tests, web & MCP Studio bundles built, `doctor.mjs` green) → **Ready for `v0.1.0` release**
 
 ---
 
@@ -21,7 +21,7 @@
 | **Phase 1: Core & 4-CLI Runner** | `P1-F01`–`P1-F06` ([`package.json`](package.json), [`skills/swarmz/SKILL.md`](skills/swarmz/SKILL.md), `scripts/lib/`, [`scripts/swarmz.mjs`](scripts/swarmz.mjs), `tests/`) | **verified** | Zero-dep ESM core (`"dependencies": {}`); `SKILL.md` is `78` lines; `state-store`, `dag-and-leases`, and `cli-drivers` suites pass (`EV-004`). |
 | **Phase 2: 4-View Live Studio** | `P2-F01`–`P2-F06` ([`daemon/server.mjs`](daemon/server.mjs), [`ui/`](ui/), [`tests/daemon-api.test.mjs`](tests/daemon-api.test.mjs)) | **verified** | Loopback read-only SSE daemon (`405` on writes, DNS-rebinding & traversal guards); React/TS/Vite 4-view UI builds cleanly (`0.86 kB` `index.html`, `EV-004`). |
 | **Phase 3: Steering & Guardrails** | `P3-F01`–`P3-F06` ([`daemon/auth.mjs`](daemon/auth.mjs), [`daemon/server.mjs`](daemon/server.mjs), [`scripts/lib/guardrails.mjs`](scripts/lib/guardrails.mjs), [`hooks.json`](hooks.json), `scripts/hooks/`, [`scripts/doctor.mjs`](scripts/doctor.mjs), [`ui/src/views/SteeringBar.tsx`](ui/src/views/SteeringBar.tsx), `tests/`) | **verified** | Bearer auth/CSRF/CAS control queue, `/ws` read-only logs, `--remote-readonly` `403` write block (`ADR-010`, exit `2` on unsafe bind), `SteeringBar` + Replay Safety Lock + `tmux` attach, stall/budget/repair guardrails, root `hooks.json` + `doctor.mjs` (`7 pass, 1 warn, 0 fail`; `EV-005`). |
-| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` | **not done** | Queued next: Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`). |
+| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` ([`plugin.json`](plugin.json), [`mcp_config.json`](mcp_config.json), [`rules/AGENTS.md`](rules/AGENTS.md), [`assets/logo.svg`](assets/logo.svg), [`daemon/mcp-bridge.mjs`](daemon/mcp-bridge.mjs), [`ui/src/transport/mcp-client.ts`](ui/src/transport/mcp-client.ts), `scripts/lib/adapters/antigravity-*.mjs`, `tests/mcp-*.test.mjs`, `tests/antigravity-adapters.test.mjs`) | **verified** | Single-file `ui/dist/mcp/app.html` (`< 10 MiB`, zero external loaders), `open_swarmz` (`aux_pane` & `global`), 5 app-visibility tools, native `swarm`/`run_workflow` adapters, symlink-safe entrypoints, CLI `upsertAgent` + UI owner fallback, Isometric Linux Ops Arcade Bunker with moving pixel daemons & flicker-free `rAF` (`98/98` tests, `11 pass, 1 warn, 0 fail`; `EV-006`). |
 
 ---
 

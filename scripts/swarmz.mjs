@@ -448,6 +448,23 @@ async function cmdClaim(repoRoot, args, useJson) {
     });
   }
 
+  if (!deduplicated) {
+    const now = new Date().toISOString();
+    await upsertAgent(repoRoot, {
+      name: values.agent,
+      role: 'worker',
+      status: 'working',
+      current_task_id: values.task,
+      heartbeat_at: now,
+      last_seq: events[0]?.seq ?? null,
+      activity: {
+        label: `Working on ${values.task}`,
+        started_at: now,
+        is_active_step: true,
+      },
+    });
+  }
+
   emitOutput(
     {
       task_id: values.task,
@@ -582,6 +599,21 @@ async function cmdArtifact(repoRoot, args, useJson) {
         },
       ],
     };
+  });
+
+  const now = new Date().toISOString();
+  await upsertAgent(repoRoot, {
+    name: values.agent,
+    role: 'worker',
+    status: 'verifying',
+    current_task_id: values.task,
+    heartbeat_at: now,
+    last_seq: events[0]?.seq ?? null,
+    activity: {
+      label: `Verifying ${values.task}`,
+      started_at: now,
+      is_active_step: false,
+    },
   });
 
   emitOutput(
@@ -763,6 +795,30 @@ async function cmdVerify(repoRoot, args, useJson) {
       events,
     };
   });
+
+  if (task.owner) {
+    const agentStatusMap = {
+      done: 'idle',
+      verifying: 'verifying',
+      repair: 'working',
+      hitl_gate: 'waiting_on_human',
+      paused: 'waiting_on_human',
+      stalled: 'stalled',
+      orphaned: 'orphaned',
+    };
+    const agentStatus = agentStatusMap[result.nextStatus] ?? 'idle';
+    await upsertAgent(repoRoot, {
+      name: task.owner,
+      status: agentStatus,
+      current_task_id: result.nextStatus === 'done' ? null : task.id,
+      heartbeat_at: now,
+      activity: {
+        label: result.nextStatus === 'done' ? 'Idle' : `${result.nextStatus}: ${task.id}`,
+        started_at: now,
+        is_active_step: result.nextStatus === 'repair',
+      },
+    });
+  }
 
   emitOutput(
     {

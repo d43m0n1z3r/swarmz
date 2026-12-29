@@ -198,3 +198,33 @@ test('hooks/stop-verify-gate: returns continue for unverified NO_TOOL_CALL stop'
   assert.equal(parsed.decision, 'continue');
   assert.match(parsed.reason, /t1/);
 });
+
+test('doctor --check-plugin: passes on repository root plugin bundle', async () => {
+  const res = await runDoctor({ rootDir: REPO_ROOT, repoDir: REPO_ROOT, checkPlugin: true });
+  assert.equal(res.ok, true, JSON.stringify(res.checks, null, 2));
+  assert.equal(res.checks.find((c) => c.name === 'plugin-manifest').status, 'pass');
+  assert.equal(res.checks.find((c) => c.name === 'mcp-config').status, 'pass');
+  assert.equal(res.checks.find((c) => c.name === 'plugin-rules').status, 'pass');
+  assert.equal(res.checks.find((c) => c.name === 'plugin-logo').status, 'pass');
+});
+
+test('doctor --check-plugin: fails on bad logo URL, small SVG, and YAML frontmatter in rules/AGENTS.md', async (t) => {
+  const dir = makeTempDir(t);
+  fs.mkdirSync(path.join(dir, 'rules'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'plugin.json'),
+    JSON.stringify({
+      name: 'swarmz',
+      logo: 'https://evil.example/logo.svg',
+      suggestedPrompts: ['1', '2', '3'],
+    }),
+  );
+  fs.writeFileSync(path.join(dir, 'rules', 'AGENTS.md'), '---\ntitle: bad\n---\nrule\n');
+  fs.writeFileSync(path.join(dir, 'assets', 'logo.svg'), '<svg width="64" height="64"></svg>');
+
+  const res = await runDoctor({ rootDir: dir, repoDir: REPO_ROOT, checkPlugin: true, checkHookFixtures: false });
+  assert.equal(res.checks.find((c) => c.name === 'plugin-manifest').status, 'fail');
+  assert.equal(res.checks.find((c) => c.name === 'plugin-rules').status, 'fail');
+  assert.equal(res.checks.find((c) => c.name === 'plugin-logo').status, 'fail');
+});

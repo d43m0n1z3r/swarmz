@@ -71,6 +71,7 @@ export async function runDoctor({
   rootDir = process.cwd(),
   repoDir = rootDir,
   checkPlugin = false,
+  checkBundle = false,
   checkHookFixtures = true,
 } = {}) {
   const checks = [];
@@ -300,6 +301,13 @@ export async function runDoctor({
       try {
         const manifest = JSON.parse(await fs.promises.readFile(pluginPath, 'utf8'));
         const unknown = Object.keys(manifest).filter((k) => !ALLOWED_PLUGIN_KEYS.has(k));
+        const logoOk =
+          !manifest.logo ||
+          (!/^https?:\/\//i.test(manifest.logo) &&
+            !path.isAbsolute(manifest.logo) &&
+            /\.(svg|png|jpe?g|webp)$/i.test(manifest.logo) &&
+            fs.existsSync(path.join(rootDir, manifest.logo)));
+
         if (unknown.length > 0) {
           push(
             'plugin-manifest',
@@ -308,11 +316,13 @@ export async function runDoctor({
           );
         } else if (
           manifest.suggestedPrompts &&
-          (!Array.isArray(manifest.suggestedPrompts) || manifest.suggestedPrompts.length !== 3)
+          (!Array.isArray(manifest.suggestedPrompts) ||
+            manifest.suggestedPrompts.length !== 3 ||
+            manifest.suggestedPrompts.some((s) => typeof s !== 'string' || !s.trim()))
         ) {
-          push('plugin-manifest', 'fail', 'plugin.json suggestedPrompts must contain exactly 3 items');
-        } else if (manifest.logo && !fs.existsSync(path.join(rootDir, manifest.logo))) {
-          push('plugin-manifest', 'fail', `plugin.json logo missing at ${manifest.logo}`);
+          push('plugin-manifest', 'fail', 'plugin.json suggestedPrompts must contain exactly 3 non-empty strings');
+        } else if (!logoOk) {
+          push('plugin-manifest', 'fail', `plugin.json logo invalid or missing at ${manifest.logo}`);
         } else {
           push('plugin-manifest', 'pass', 'plugin.json valid');
         }
@@ -320,8 +330,91 @@ export async function runDoctor({
         push('plugin-manifest', 'fail', `Invalid plugin.json: ${err?.message ?? String(err)}`);
       }
     }
+
+    // Check mcp_config.json, rules/AGENTS.md, and assets/logo.svg when checking plugin
+    if (checkPlugin) {
+      const mcpConfigPath = path.join(rootDir, 'mcp_config.json');
+      if (!fs.existsSync(mcpConfigPath)) {
+        push('mcp-config', 'fail', 'Missing mcp_config.json');
+      } else {
+        try {
+          const mcp = JSON.parse(await fs.promises.readFile(mcpConfigPath, 'utf8'));
+          const servers = mcp?.mcpServers ?? {};
+          const keys = Object.keys(servers);
+          if (keys.length === 0) {
+            push('mcp-config', 'fail', 'mcp_config.json defines no mcpServers');
+          } else if (!servers.swarmz_studio) {
+            push('mcp-config', 'warn', `Expected prefixed server key "swarmz_studio" (found: ${keys.join(', ')})`);
+          } else {
+            const raw = JSON.stringify(servers.swarmz_studio);
+            const hasVars = raw.includes('${PLUGIN_ROOT}') && raw.includes('${PLUGIN_DATA}');
+            const bridgeExists = fs.existsSync(path.join(rootDir, 'daemon', 'mcp-bridge.mjs'));
+            push(
+              'mcp-config',
+              hasVars && bridgeExists ? 'pass' : 'fail',
+              hasVars && bridgeExists
+                ? 'mcp_config.json swarmz_studio valid (${PLUGIN_ROOT} & ${PLUGIN_DATA})'
+                : 'mcp_config.json missing ${PLUGIN_ROOT}/${PLUGIN_DATA} or daemon/mcp-bridge.mjs',
+            );
+          }
+        } catch (err) {
+          push('mcp-config', 'fail', `Invalid mcp_config.json: ${err?.message ?? String(err)}`);
+        }
+      }
+
+      const rulesPath = path.join(rootDir, 'rules', 'AGENTS.md');
+      if (!fs.existsSync(rulesPath)) {
+        push('plugin-rules', 'fail', 'Missing rules/AGENTS.md');
+      } else {
+        const rulesText = await fs.promises.readFile(rulesPath, 'utf8');
+        if (rulesText.trimStart().startsWith('---')) {
+          push('plugin-rules', 'fail', 'rules/AGENTS.md must be plain markdown without YAML frontmatter');
+        } else {
+          push('plugin-rules', 'pass', 'rules/AGENTS.md valid (plain markdown)');
+        }
+      }
+
+      const logoPath = path.join(rootDir, 'assets', 'logo.svg');
+      if (!fs.existsSync(logoPath)) {
+        push('plugin-logo', 'fail', 'Missing assets/logo.svg');
+      } else {
+        const svg = await fs.promises.readFile(logoPath, 'utf8');
+        const wMatch = svg.match(/\bwidth="(\d+)"/);
+        const hMatch = svg.match(/\bheight="(\d+)"/);
+        const w = wMatch ? Number(wMatch[1]) : 0;
+        const h = hMatch ? Number(hMatch[1]) : 0;
+        if (w >= 128 && h >= 128 && w === h && !/<image[^>]+href="https?:/i.test(svg)) {
+          push('plugin-logo', 'pass', `assets/logo.svg valid (${w}x${h} square SVG)`);
+        } else {
+          push('plugin-logo', 'fail', `assets/logo.svg must be square >= 128x128 without external image URLs (got ${w}x${h})`);
+        }
+      }
+    }
   } else {
     push('plugin-manifest', 'pass', 'No plugin.json present (Phase 4 optional)');
+  }
+
+  // 6b. MCP single-file bundle check (when --check-bundle or app.html exists)
+  const bundlePath = path.join(rootDir, 'ui', 'dist', 'mcp', 'app.html');
+  if (checkBundle || fs.existsSync(bundlePath)) {
+    if (!fs.existsSync(bundlePath)) {
+      push('mcp-bundle', 'fail', 'Missing ui/dist/mcp/app.html (run npm --prefix ui run build:mcp)');
+    } else {
+      const stat = await fs.promises.stat(bundlePath);
+      const html = await fs.promises.readFile(bundlePath, 'utf8');
+      const hasExternalLoader =
+        /<script[^>]+src=["']https?:\/\//i.test(html) ||
+        /<link[^>]+href=["']https?:\/\//i.test(html) ||
+        /<img[^>]+src=["']https?:\/\//i.test(html) ||
+        /@import\s+url\(["']?https?:/i.test(html);
+      if (stat.size >= 10 * 1024 * 1024) {
+        push('mcp-bundle', 'fail', `ui/dist/mcp/app.html exceeds 10 MiB (${stat.size} bytes)`);
+      } else if (hasExternalLoader) {
+        push('mcp-bundle', 'fail', 'ui/dist/mcp/app.html contains external http(s) asset loader');
+      } else {
+        push('mcp-bundle', 'pass', `ui/dist/mcp/app.html valid (${(stat.size / 1024).toFixed(1)} KiB, self-contained)`);
+      }
+    }
   }
 
   // 7. duplicate-names
@@ -376,7 +469,9 @@ async function cliMain() {
     options: {
       repo: { type: 'string' },
       'root-dir': { type: 'string' },
+      'plugin-root': { type: 'string' },
       'check-plugin': { type: 'boolean', default: false },
+      'check-bundle': { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
       strict: { type: 'boolean', default: false },
     },
@@ -384,11 +479,16 @@ async function cliMain() {
   });
 
   const repoDir = values.repo ? path.resolve(values.repo) : process.cwd();
-  const rootDir = values['root-dir'] ? path.resolve(values['root-dir']) : repoDir;
+  const rootDir = values['plugin-root']
+    ? path.resolve(values['plugin-root'])
+    : values['root-dir']
+      ? path.resolve(values['root-dir'])
+      : repoDir;
   const result = await runDoctor({
     rootDir,
     repoDir,
     checkPlugin: Boolean(values['check-plugin']),
+    checkBundle: Boolean(values['check-bundle']),
   });
 
   if (values.json) {
@@ -408,8 +508,17 @@ async function cliMain() {
   }
 }
 
+function resolveRealPath(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
 const isMain =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  Boolean(process.argv[1]) &&
+  resolveRealPath(process.argv[1]) === resolveRealPath(fileURLToPath(import.meta.url));
 if (isMain) {
   cliMain().catch((err) => {
     process.stderr.write(`doctor error: ${err?.message ?? String(err)}\n`);

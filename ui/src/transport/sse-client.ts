@@ -108,6 +108,36 @@ function mergeEventsBySeq(existing: SwarmEvent[], incoming: SwarmEvent[]): Swarm
   return [...map.values()].sort((a, b) => a.seq - b.seq);
 }
 
+function mergeTaskOwnerAgents(tasks: Task[], agents: Agent[]): Agent[] {
+  const map = new Map<string, Agent>();
+  for (const a of agents) map.set(a.name, a);
+  for (const task of tasks) {
+    if (!task.owner || task.owner === 'system' || task.owner === 'human') continue;
+    if (map.has(task.owner)) continue;
+    const isActiveStep = ['claimed', 'running', 'repair'].includes(task.status);
+    let status: Agent['status'] = 'idle';
+    if (isActiveStep) status = 'working';
+    else if (task.status === 'verifying') status = 'verifying';
+    else if (task.status === 'hitl_gate' || task.status === 'paused') status = 'waiting_on_human';
+    else if (task.status === 'stalled') status = 'stalled';
+    else if (task.status === 'orphaned') status = 'orphaned';
+    map.set(task.owner, {
+      name: task.owner,
+      role: 'worker',
+      status,
+      current_task_id: task.status === 'done' ? null : task.id,
+      last_seq: task.last_seq ?? null,
+      heartbeat_at: task.updated_at,
+      activity: {
+        label: task.title || task.id,
+        started_at: task.updated_at,
+        is_active_step: isActiveStep,
+      },
+    });
+  }
+  return [...map.values()];
+}
+
 export function deriveStateAtSeq(
   baseSnapshot: {
     manifest: Manifest | null;
@@ -120,7 +150,7 @@ export function deriveStateAtSeq(
   if (targetSeq === null) {
     return {
       activeTasks: baseSnapshot.baseTasks,
-      activeAgents: baseSnapshot.baseAgents,
+      activeAgents: mergeTaskOwnerAgents(baseSnapshot.baseTasks, baseSnapshot.baseAgents),
       activeEvents: baseSnapshot.events,
     };
   }

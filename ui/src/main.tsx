@@ -7,6 +7,7 @@ import {
   createSseTransport,
   deriveStateAtSeq,
 } from './transport/sse-client';
+import { createMcpClient, isMcpAppEnvironment } from './transport/mcp-client';
 import type { FrameCaptureHandle, ThemeMode, ViewId } from './lib/types';
 import { OverviewStage } from './views/OverviewStage';
 import { LivingWorkspace } from './views/LivingWorkspace';
@@ -65,7 +66,9 @@ function PixelDaemonBadge() {
   );
 }
 
-const transport = createSseTransport('');
+const mcpMode = isMcpAppEnvironment();
+const mcpTransport = mcpMode ? createMcpClient() : null;
+const transport = mcpTransport ?? createSseTransport('');
 
 function StudioApp() {
   const [store, setStore] = useState(() => transport.getSnapshot());
@@ -254,12 +257,40 @@ function StudioApp() {
                     ? 'sw-pill-warning'
                     : ''
               }`}
+              style={{ gap: 6 }}
             >
-              {budget.telemetryMode === 'steps_only'
-                ? `${budget.totalSteps} steps`
-                : `Budget ${Math.round(budget.ratio * 100)}%`}
+              {budget.telemetryMode === 'steps_only' ? (
+                `${budget.totalSteps} steps`
+              ) : (
+                <>
+                  <span className="sw-budget-bar" style={{ width: 52 }}>
+                    <span
+                      className="sw-budget-fill"
+                      style={{
+                        width: `${Math.min(100, Math.round(budget.ratio * 100))}%`,
+                        background:
+                          budget.level === 'danger'
+                            ? 'var(--sw-danger)'
+                            : budget.level === 'warning'
+                              ? 'var(--sw-warning)'
+                              : undefined,
+                      }}
+                    />
+                  </span>
+                  {Math.round(budget.ratio * 100)}%
+                </>
+              )}
             </span>
             <span className={connClass}>
+              <span
+                className={`sw-dot ${
+                  store.connection === 'live' && !isReplayMode
+                    ? 'sw-dot-success sw-dot-pulse'
+                    : store.connection === 'reconnecting' || store.connection === 'degraded'
+                      ? 'sw-dot-warning'
+                      : 'sw-dot-danger'
+                }`}
+              />
               {isReplayMode ? 'Replay' : store.connection}
             </span>
           </div>
@@ -395,6 +426,9 @@ function StudioApp() {
           onClose={() => transport.selectInspector(null)}
           onJumpToSeq={handleJumpToSeq}
           onEnsureSeqLoaded={(seq) => transport.ensureSeqLoaded(seq)}
+          onOpenInHostPane={
+            mcpTransport ? (p) => mcpTransport.openFileInAuxPane(p) : undefined
+          }
         />
       </div>
 
@@ -408,8 +442,13 @@ function StudioApp() {
         selectedTask={selectedTask}
         selectedAgent={selectedAgent}
         draftText={drafts[targetKey] ?? ''}
+        capabilities={mcpTransport ? mcpTransport.getHostCapabilities() : undefined}
         onDraftChange={handleDraftChange}
         onSendControl={(cmd) => transport.sendControl(cmd)}
+        onSendMessage={mcpTransport ? (t) => mcpTransport.sendMessage(t) : undefined}
+        onUpdateModelContext={
+          mcpTransport ? (b) => mcpTransport.updateModelContext(b) : undefined
+        }
         onJumpToLive={() => transport.setReplayCursor(null)}
       />
     </div>

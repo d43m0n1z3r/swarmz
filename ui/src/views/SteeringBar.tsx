@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Agent, Task } from '../lib/types';
 import type { ControlRequest, ControlResponse } from '../transport/sse-client';
+import type { ContextBlock, McpHostCapabilities } from '../transport/mcp-client';
 
 export interface SteeringBarProps {
   mode: 'live' | 'replay';
@@ -11,8 +12,11 @@ export interface SteeringBarProps {
   selectedTask: Task | null;
   selectedAgent: Agent | null;
   draftText: string;
+  capabilities?: McpHostCapabilities;
   onDraftChange: (targetKey: string, text: string) => void;
   onSendControl: (cmd: ControlRequest) => Promise<ControlResponse>;
+  onSendMessage?: (text: string) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateModelContext?: (blocks: ContextBlock[]) => Promise<{ ok: boolean; error?: string }>;
   onJumpToLive: () => void;
 }
 
@@ -113,8 +117,11 @@ export function SteeringBar({
   selectedTask,
   selectedAgent,
   draftText,
+  capabilities,
   onDraftChange,
   onSendControl,
+  onSendMessage,
+  onUpdateModelContext,
   onJumpToLive,
 }: SteeringBarProps) {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
@@ -278,6 +285,38 @@ export function SteeringBar({
         >
           Kill
         </button>
+
+        {capabilities?.canSendMessage && onSendMessage && (
+          <button
+            className="sw-btn"
+            disabled={!selectedTask && !selectedAgent}
+            onClick={() =>
+              onSendMessage(
+                `Inspect swarmz ${selectedTask ? `task ${selectedTask.id} (${selectedTask.status})` : `agent ${selectedAgent?.name}`}.`,
+              )
+            }
+          >
+            Ask Host Agent
+          </button>
+        )}
+        {capabilities?.canUpdateModelContext && onUpdateModelContext && selectedTask && (
+          <button
+            className="sw-btn"
+            onClick={() =>
+              onUpdateModelContext([
+                {
+                  type: 'text',
+                  text: `Task ${selectedTask.id}: ${selectedTask.title} (status=${selectedTask.status})`,
+                  label: selectedTask.id,
+                  description: selectedTask.title,
+                  groupLabel: 'Swarmz',
+                },
+              ])
+            }
+          >
+            Attach Context
+          </button>
+        )}
       </div>
 
       {notice && (

@@ -2,11 +2,41 @@
 
 ---
 
+## `H-004` — Phases 1–4 Complete & Real-User Verified
+
+- **Date:** `2026-12-30`
+- **Status:** **verified** (all 24 features `P1-F01`–`P4-F06` implemented and tested)
+- **Owner:** Unassigned (ready for `release` `v0.1.0` when requested)
+- **Current Branch:** `main` (base commit: `be887e5`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
+
+### Completed & Verified (Phase 4 + Real-User Fixes Added on Top of `H-003`)
+1. **Antigravity Plugin Bundle (`P4-F01`):** [`plugin.json`](plugin.json), [`mcp_config.json`](mcp_config.json), [`rules/AGENTS.md`](rules/AGENTS.md), [`assets/logo.svg`](assets/logo.svg) (`128x128`), and optional install notes in [`README.md`](README.md).
+2. **MCP Stdio Bridge (`P4-F02`):** [`daemon/mcp-bridge.mjs`](daemon/mcp-bridge.mjs) serving `ui://swarmz/app.html`, `open_swarmz` (`aux_pane` with `hideFloatingComposer: true` + `global`), and 5 app-visibility tools (`swarmz_get_snapshot`, `swarmz_get_events`, `swarmz_get_diff`, `swarmz_control`, `swarmz_save_ui_state`). MCP SDK dependencies isolated in root `optionalDependencies` (`"dependencies": {}` preserved per `ADR-008`).
+3. **Single-File MCP Studio Build & Client (`P4-F03`):** Dual Vite build in [`ui/vite.config.ts`](ui/vite.config.ts) outputting `ui/dist/web/` and sole self-contained `ui/dist/mcp/app.html` (`< 10 MiB`, zero external URLs); [`ui/src/transport/mcp-client.ts`](ui/src/transport/mcp-client.ts) registers all handlers before `app.connect()` with zero `localStorage`.
+4. **Native Antigravity Adapters (`P4-F04`, `P4-F05`):** [`scripts/lib/adapters/antigravity-swarm.mjs`](scripts/lib/adapters/antigravity-swarm.mjs) and [`scripts/lib/adapters/antigravity-workflow.mjs`](scripts/lib/adapters/antigravity-workflow.mjs), documented in [`skills/swarmz/references/adapters.md`](skills/swarmz/references/adapters.md).
+5. **Doctor Upgrade & Phase 4 Test Suites (`P4-F06`):** [`scripts/doctor.mjs`](scripts/doctor.mjs) (`--check-plugin`, `--check-bundle`), [`tests/mcp-bridge.test.mjs`](tests/mcp-bridge.test.mjs), [`tests/mcp-bundle.test.mjs`](tests/mcp-bundle.test.mjs), [`tests/antigravity-adapters.test.mjs`](tests/antigravity-adapters.test.mjs), and extended [`tests/doctor.test.mjs`](tests/doctor.test.mjs).
+6. **Post-Phase-4 Real-User Fixes & Isometric Ops Bunker Upgrade:**
+   - Fixed symlinked plugin root EOF bug by replacing `path.resolve` with `fs.realpathSync` in `isMain` checks of [`daemon/mcp-bridge.mjs`](daemon/mcp-bridge.mjs) and [`scripts/doctor.mjs`](scripts/doctor.mjs) (+ symlink regression test).
+   - Registered/updated agents via `upsertAgent(repoRoot, { name, ... })` in `cmdClaim`, `cmdArtifact`, and `cmdVerify` in [`scripts/swarmz.mjs`](scripts/swarmz.mjs), plus `mergeTaskOwnerAgents()` UI fallback in [`ui/src/transport/sse-client.ts`](ui/src/transport/sse-client.ts) so CLI-driven runs populate Fleet, Ops Bunker, Hive, and Mentions.
+   - Rebuilt [`ui/src/views/LivingWorkspace.tsx`](ui/src/views/LivingWorkspace.tsx) into an isometric **Linux Ops Arcade Bunker** with moving/patrolling pixel daemons, server racks, arcade cabinets, glowing floor conduits, Fleet Roster Rail, and flicker-free `stateRef`/`phaseStartRef` `rAF` loop (fixed `ResizeObserver` oscillation, imperative style conflict, hover spam, and tab visibility resume).
+   - Upgraded Daemon Arcade cabinet chrome across [`ui/src/styles/tokens.css`](ui/src/styles/tokens.css), [`ui/src/main.tsx`](ui/src/main.tsx), [`ui/src/views/OverviewStage.tsx`](ui/src/views/OverviewStage.tsx), and [`ui/src/views/GraphView.tsx`](ui/src/views/GraphView.tsx).
+   - Local environment wiring (outside repo): `npm link` (`swarmz 0.1.0`), `~/.gemini/config/plugins/swarmz` symlink, `~/.config/opencode/skills/swarmz` symlink, and `~/.config/opencode/commands/swarmz.md`.
+
+### Exact Next Steps
+1. Optional: run `release` to move `[Unreleased]` entries in [`CHANGELOG.md`](CHANGELOG.md) to `## [0.1.0] - 2026-12-30`, tag `v0.1.0`, and publish a GitHub release.
+2. Note: `doctor.mjs` shows 1 expected warning on a fresh checkout (`swarmz-state-dir: .swarmz/ not yet listed in .git/info/exclude`) until `swarmz init` is run; CLI driver `gemini` is not currently installed on `PATH` (detected: `claude, codex, opencode, tmux`).
+
+### Blockers & Open Questions
+- **Blockers:** None.
+- **Open Decisions:** None (`ADR-001`–`ADR-011` are locked).
+
+---
+
 ## `H-003` — Phases 1–3 Complete → Phase 4 Kickoff Readiness
 
 - **Date:** `2026-12-30`
-- **Status:** **verified** (ready for Phase 4 implementation)
-- **Owner:** Unassigned (ready for parallel Phase 4 Wave 1 swarm)
+- **Status:** **verified** (completed; superseded by `H-004`)
+- **Owner:** Completed by Phase 4 implementation
 - **Current Branch:** `main` (base commit: `2b53f38`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
 
 ### Completed & Verified (Phase 3 Added on Top of `H-002`)

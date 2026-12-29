@@ -17,6 +17,7 @@ export interface InspectorDrawerProps {
   onClose: () => void;
   onJumpToSeq: (seq: number) => void;
   onEnsureSeqLoaded: (seq: number) => Promise<boolean>;
+  onOpenInHostPane?: (absPath: string) => Promise<{ ok: boolean; unsupported?: boolean; error?: string }>;
   actionBarSlot?: React.ReactNode;
 }
 
@@ -38,6 +39,7 @@ export function InspectorDrawer({
   onClose,
   onJumpToSeq,
   onEnsureSeqLoaded,
+  onOpenInHostPane,
   actionBarSlot,
 }: InspectorDrawerProps) {
   const [tab, setTab] = useState<'overview' | 'diff' | 'checks' | 'log'>('overview');
@@ -374,6 +376,14 @@ export function InspectorDrawer({
           gap: 6,
         }}
       >
+        {onOpenInHostPane && task?.artifact_path && (
+          <button
+            className="sw-btn"
+            onClick={() => onOpenInHostPane(task.artifact_path!)}
+          >
+            Open Artifact in Host Pane
+          </button>
+        )}
         {attachCmd ? (
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <input

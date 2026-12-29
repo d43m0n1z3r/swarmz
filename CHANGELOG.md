@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 4 — Antigravity Plugin Bundle, MCP App Bridge, Single-File Studio & Native Adapters (`P4-F01`–`P4-F06`):**
+  - Root Antigravity plugin bundle: `plugin.json` (allowlisted metadata + 3 `suggestedPrompts`), `mcp_config.json` (`swarmz_studio`), `rules/AGENTS.md` (plain markdown), `assets/logo.svg` (`128x128`), and optional install instructions in `README.md`.
+  - `daemon/mcp-bridge.mjs` stdio MCP App server (`McpServer`, `StdioServerTransport`, `ui://swarmz/app.html`, `open_swarmz` with `aux_pane` `hideFloatingComposer: true` and `global` entrypoints, plus 5 app-visibility tools) with `@modelcontextprotocol/sdk`, `@modelcontextprotocol/ext-apps`, and `zod` isolated in root `optionalDependencies` (`"dependencies": {}` preserved per `ADR-008`).
+  - Dual Vite build in `ui/vite.config.ts` (`dist/web/` + self-contained single-file `dist/mcp/app.html` `< 10 MiB` via `vite-plugin-singlefile`), `ui/src/transport/mcp-client.ts` (zero `localStorage`, handlers registered before `app.connect()`), `applyMcpHostTokens()` in `ui/src/lib/theme.ts`, and capability-gated UI slots in `SteeringBar.tsx`, `InspectorDrawer.tsx`, and `main.tsx`.
+  - Secondary native adapters `scripts/lib/adapters/antigravity-swarm.mjs` and `scripts/lib/adapters/antigravity-workflow.mjs`, plus updated `skills/swarmz/references/adapters.md`.
+  - Upgraded `scripts/doctor.mjs` with `--check-plugin` and `--check-bundle` checks, and added `tests/mcp-bridge.test.mjs`, `tests/mcp-bundle.test.mjs`, `tests/antigravity-adapters.test.mjs`, and extended `tests/doctor.test.mjs` (`98/98` total passing).
 - **Phase 3 — Steering, `--remote-readonly`, Guardrails, Hooks & Doctor (`P3-F01`–`P3-F06`):**
   - `daemon/auth.mjs` and hardened `daemon/server.mjs` with 256-bit `daemon.token` (`0600`), Bearer auth, `Origin`/`Host` CSRF protection, action/size/content-type validation (`413`/`415`), idempotent CAS `POST /api/v1/control` (`409` on stale `expected_revision`), persistent `GET|PUT /api/v1/ui-state`, and read-only `/ws` log tailer (`1008` on inbound frames).
   - Opt-in `--remote-readonly` LAN viewer mode requiring Bearer auth on reads/SSE and returning router-level `403` on all mutating HTTP routes (`ADR-010`), plus CLI guard refusing non-loopback `--bind` without `--remote-readonly` (exit `2`).
@@ -51,5 +57,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `STATE.md`, `HANDOFFS.md`, `CHANGELOG.md`, and `EVIDENCES.md`.
 
 ### Changed
+- **Isometric Linux Ops Arcade Bunker & Daemon Arcade Cabinet UI/UX:**
+  - Rebuilt `ui/src/views/LivingWorkspace.tsx` as an isometric server bunker with tiled floor, neon edge trim, blinking server racks, retro arcade cabinets, glowing floor conduits with traveling packets, 4 sculpted workstations (`CODING DESK`, `TEST BENCH`, `VERIFIER TABLE`, `WAITING LOUNGE`), smooth walking/patrolling pixel daemons (4-frame stride, typing bob, directional facing, particles, `zZ`, untruncated labels, speech bubbles), and a `224px` desktop Fleet Roster Rail.
+  - Upgraded Daemon Arcade cabinet styling across `ui/src/styles/tokens.css`, `ui/src/main.tsx`, `ui/src/views/OverviewStage.tsx`, and `ui/src/views/GraphView.tsx` (glass surfaces, gradient accent hairline, pulsing live dots, gradient budget meter, dark scrollbars, radial glow backdrops, and light/dark/stealth overrides).
+  - Updated `README.md`, `STATE.md`, `HANDOFFS.md`, `CHANGELOG.md`, and `EVIDENCES.md` for Phase 4 and real-user polish.
 - Updated `README.md` repository map with the **Project Operations & Second Brain** section.
 - Updated `.gitignore` to exclude transient `graphify-out/` caches, backups, and machine-local sidecars while tracking core second-brain artifacts.
+
+### Fixed
+- **Symlinked plugin root EOF on MCP `initialize`:** Switched `isMain` checks in `daemon/mcp-bridge.mjs` and `scripts/doctor.mjs` to `fs.realpathSync()` so launching via symlinked plugin paths (`~/.gemini/config/plugins/swarmz`) executes `main()` cleanly (+ regression test in `tests/mcp-bridge.test.mjs`).
+- **Empty Ops Bunker / Fleet / Hive / Mentions on CLI-driven runs:** Added `upsertAgent()` calls in `cmdClaim`, `cmdArtifact`, and `cmdVerify` in `scripts/swarmz.mjs`, plus `mergeTaskOwnerAgents()` fallback in `ui/src/transport/sse-client.ts`.
+- **Ops Bunker canvas glitching/flickering & frozen agents:** Recognized `'working'` as an active status in `LivingWorkspace.tsx` and `OverviewStage.tsx`, moved live props into `stateRef` and clock into persistent `phaseStartRef`, narrowed `rAF` dependencies to `[size.width, size.height, isReplayMode]`, stabilized canvas height/ResizeObserver, removed imperative `canvas.style` fights, deduplicated hover updates, and added `visibilitychange` resume handling.
+- **False-positive comment match in `tests/mcp-bundle.test.mjs`:** Stripped JS comments before verifying handler registration order relative to `.connect()`.

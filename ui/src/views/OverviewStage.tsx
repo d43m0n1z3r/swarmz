@@ -173,8 +173,8 @@ function statusDotClass(status: string): string {
   if (status === 'paused' || status === 'hitl_gate' || status === 'stalled' || status === 'blocked_upstream') {
     return 'sw-dot sw-dot-warning';
   }
-  if (status === 'running' || status === 'verifying' || status === 'claimed') {
-    return 'sw-dot sw-dot-primary';
+  if (status === 'working' || status === 'running' || status === 'verifying' || status === 'claimed' || status === 'repair') {
+    return 'sw-dot sw-dot-primary sw-dot-pulse';
   }
   return 'sw-dot';
 }
@@ -248,11 +248,28 @@ export function OverviewStage({
     const dirty = agent.isolation?.dirty_files;
     const driverLabel = agent.handle?.driver ?? agent.handle?.adapter ?? 'cli';
 
+    const borderAccent =
+      agent.status === 'done'
+        ? 'var(--sw-success)'
+        : agent.status === 'failed' || agent.status === 'orphaned'
+          ? 'var(--sw-danger)'
+          : agent.status === 'paused' || agent.status === 'hitl_gate' || agent.status === 'stalled'
+            ? 'var(--sw-warning)'
+            : agent.role === 'coordinator'
+              ? '#8b5cf6'
+              : 'var(--sw-primary)';
+
     return (
       <article
         key={agent.name}
         className="sw-card"
-        style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}
+        style={{
+          cursor: 'pointer',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          borderLeft: `3px solid ${borderAccent}`,
+        }}
         onClick={() => onSelectInspector({ kind: 'agent', id: agent.name })}
       >
         <div className="sw-header-row">
