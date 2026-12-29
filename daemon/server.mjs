@@ -1,29 +1,48 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFile as execFileCb } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
+  appendControl,
+  appendEvent,
   atomicWriteJson,
+  CONTROL_ACTIONS,
   getSwarmzPaths,
+  NotInitializedError,
+  readSnapshot,
+  readUiState,
+  RevisionConflictError,
+  writeUiState,
 } from '../scripts/lib/state-store.mjs';
 import { auditDiffAgainstLeases } from '../scripts/lib/leases.mjs';
 import { getWorktreeStatus } from '../scripts/lib/worktree.mjs';
+import {
+  authorizeRequest,
+  ensureTokenFile,
+  generateSessionToken,
+  TOKEN_FILENAME,
+} from './auth.mjs';
 
 const execFile = promisify(execFileCb);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const DEFAULT_MAX_FILE_BYTES = 65536; // 64 KiB
-export const MAX_FILE_LIMIT_BYTES = 262144; // 256 KiB
-export const DEFAULT_MAX_DIFF_BYTES = 131072; // 128 KiB
-export const MAX_DIFF_LIMIT_BYTES = 262144; // 256 KiB
-export const NARRATOR_MAX_BYTES = 65536; // 64 KiB
-export const VERIFY_LOG_TAIL_BYTES = 16384; // 16 KiB
-export const SSE_BACKPRESSURE_LIMIT = 2 * 1024 * 1024; // 2 MiB
+export const DEFAULT_MAX_FILE_BYTES = 65536;
+export const MAX_FILE_LIMIT_BYTES = 262144;
+export const DEFAULT_MAX_DIFF_BYTES = 131072;
+export const MAX_DIFF_LIMIT_BYTES = 262144;
+export const NARRATOR_MAX_BYTES = 65536;
+export const VERIFY_LOG_TAIL_BYTES = 16384;
+export const MAX_BODY_BYTES = 65536;
+export const SSE_BACKPRESSURE_LIMIT = 2 * 1024 * 1024;
+export const WS_BACKPRESSURE_LIMIT = 1024 * 1024;
 export const SNAPSHOT_EVENT_LIMIT = 200;
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{4,128}$/;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -41,16 +60,54 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function isLoopbackHostHeader(hostHeader) {
-  if (!hostHeader || typeof hostHeader !== 'string') return false;
-  const trimmed = hostHeader.trim().toLowerCase();
-  if (trimmed.startsWith('[')) {
-    const closeIdx = trimmed.indexOf(']');
-    if (closeIdx === -1) return false;
-    return LOOPBACK_HOSTS.has(trimmed.slice(0, closeIdx + 1));
+function normalizeBindAddr(raw) {
+  const s = String(raw ?? '127.0.0.1').trim();
+  if (s.startsWith('[') && s.endsWith(']')) return s.slice(1, -1);
+  return s;
+}
+
+function isLoopbackAddr(addr) {
+  const norm = normalizeBindAddr(addr).toLowerCase();
+  return norm === '127.0.0.1' || norm === '::1' || norm === 'localhost';
+}
+
+function buildAllowedSets(bindAddr, port) {
+  const allowedHosts = new Set();
+  const allowedOrigins = new Set();
+  const addHost = (h) => {
+    const lower = h.toLowerCase();
+    const formatted = lower.includes(':') && !lower.startsWith('[') ? `[${lower}]` : lower;
+    allowedHosts.add(`${formatted}:${port}`);
+    allowedOrigins.add(`http://${formatted}:${port}`);
+    if (port === 80) {
+      allowedHosts.add(formatted);
+      allowedOrigins.add(`http://${formatted}`);
+    }
+  };
+
+  const norm = normalizeBindAddr(bindAddr);
+  if (isLoopbackAddr(norm)) {
+    addHost('127.0.0.1');
+    addHost('localhost');
+    addHost('::1');
+  } else if (norm === '0.0.0.0' || norm === '::') {
+    addHost('127.0.0.1');
+    addHost('localhost');
+    addHost(os.hostname());
+    const ifaces = os.networkInterfaces();
+    for (const list of Object.values(ifaces)) {
+      for (const entry of list ?? []) {
+        if (entry?.address) addHost(entry.address);
+      }
+    }
+  } else {
+    addHost(norm);
+    addHost('127.0.0.1');
+    addHost('localhost');
+    addHost(os.hostname());
   }
-  const hostOnly = trimmed.split(':')[0];
-  return LOOPBACK_HOSTS.has(hostOnly);
+
+  return { allowedHosts, allowedOrigins };
 }
 
 function sendJson(res, status, payload, extraHeaders = {}) {
@@ -59,6 +116,7 @@ function sendJson(res, status, payload, extraHeaders = {}) {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
+    'X-Frame-Options': 'DENY',
     'Cache-Control': 'no-store',
     ...extraHeaders,
   });
@@ -68,7 +126,6 @@ function sendJson(res, status, payload, extraHeaders = {}) {
 function hasTraversalLike(raw) {
   if (typeof raw !== 'string') return true;
   if (raw.includes('\0')) return true;
-  // Check raw and repeatedly URL-decoded variants for encoded traversal
   let current = raw;
   for (let i = 0; i < 3; i++) {
     if (current.includes('\0')) return true;
@@ -111,7 +168,7 @@ export async function resolveContainedPath(rawPath, allowedRoots) {
     try {
       realRoots.push(await fs.promises.realpath(root));
     } catch {
-      // Root may not exist yet (e.g., .swarmz/ before init)
+      // Root may not exist yet
     }
   }
   if (realRoots.length === 0) {
@@ -130,9 +187,7 @@ export async function resolveContainedPath(rawPath, allowedRoots) {
       realTarget = await fs.promises.realpath(candidate);
       anyExisted = true;
     } catch (err) {
-      if (err?.code === 'ENOENT' || err?.code === 'ENOTDIR') {
-        continue;
-      }
+      if (err?.code === 'ENOENT' || err?.code === 'ENOTDIR') continue;
       return { ok: false, status: 403, reason: 'path_outside_allowed_root' };
     }
 
@@ -141,21 +196,119 @@ export async function resolveContainedPath(rawPath, allowedRoots) {
         return { ok: true, realPath: realTarget, root };
       }
     }
-    // Target exists (e.g., symlink pointing outside allowedRoots) -> 403
     return { ok: false, status: 403, reason: 'path_outside_allowed_root' };
   }
 
   if (path.isAbsolute(decoded)) {
     return { ok: false, status: 403, reason: 'path_outside_allowed_root' };
   }
-  return { ok: false, status: anyExisted ? 403 : 404, reason: anyExisted ? 'path_outside_allowed_root' : 'not_found' };
+  return {
+    ok: false,
+    status: anyExisted ? 403 : 404,
+    reason: anyExisted ? 'path_outside_allowed_root' : 'not_found',
+  };
+}
+
+function readJsonBody(req, { maxBytes = MAX_BODY_BYTES } = {}) {
+  return new Promise((resolve, reject) => {
+    const contentType = String(req.headers['content-type'] ?? '').toLowerCase();
+    if (!contentType.includes('application/json')) {
+      const err = new Error('Content-Type must be application/json');
+      err.status = 415;
+      err.code = 'unsupported_media_type';
+      return reject(err);
+    }
+
+    const chunks = [];
+    let total = 0;
+    let settled = false;
+
+    req.on('data', (chunk) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        settled = true;
+        const err = new Error(`Request body exceeds ${maxBytes} bytes`);
+        err.status = 413;
+        err.code = 'payload_too_large';
+        req.destroy();
+        reject(err);
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw.trim()) {
+        const err = new Error('Request body is empty');
+        err.status = 400;
+        err.code = 'invalid_json';
+        return reject(err);
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          const err = new Error('JSON body must be an object');
+          err.status = 400;
+          err.code = 'invalid_schema';
+          return reject(err);
+        }
+        resolve(parsed);
+      } catch (parseErr) {
+        const err = new Error(`Invalid JSON: ${parseErr.message}`);
+        err.status = 400;
+        err.code = 'invalid_json';
+        reject(err);
+      }
+    });
+
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+  });
+}
+
+function encodeWsFrame(text, opcode = 0x1) {
+  const payload = Buffer.from(text, 'utf8');
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[0] = 0x80 | opcode;
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x80 | opcode;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x80 | opcode;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+function encodeWsClose(code = 1008, reason = '') {
+  const reasonBuf = Buffer.from(reason, 'utf8');
+  const payload = Buffer.alloc(2 + reasonBuf.length);
+  payload.writeUInt16BE(code, 0);
+  reasonBuf.copy(payload, 2);
+  const header = Buffer.from([0x88, payload.length]);
+  return Buffer.concat([header, payload]);
 }
 
 export function createEventTailer(eventsPath, callbacks = {}) {
   let byteOffset = 0;
   let carryBuffer = Buffer.alloc(0);
   let lastSeq = 0;
-  let seqIndex = []; // Array<{ seq, offset, length }>
+  let seqIndex = [];
   let parseWarnings = [];
   let running = false;
 
@@ -215,7 +368,6 @@ export function createEventTailer(eventsPath, callbacks = {}) {
     while (cursor < combined.length) {
       const nlIdx = combined.indexOf(0x0a, cursor);
       if (nlIdx === -1) {
-        // Partial trailing line
         carryBuffer = Buffer.from(combined.subarray(cursor));
         parseWarnings = parseWarnings.filter((w) => w.code !== 'truncated_trailing_line');
         parseWarnings.push({
@@ -332,35 +484,20 @@ export function createEventTailer(eventsPath, callbacks = {}) {
       const slice = seqIndex.slice(idx, idx + limit);
       const events = await readEntries(slice);
       const hasMore = idx + slice.length < seqIndex.length;
-      return {
-        events,
-        min_seq: seqIndex[0]?.seq ?? 0,
-        max_seq: lastSeq,
-        has_more: hasMore,
-      };
+      return { events, min_seq: seqIndex[0]?.seq ?? 0, max_seq: lastSeq, has_more: hasMore };
     },
     async readBeforeSeq(beforeSeq, limit = SNAPSHOT_EVENT_LIMIT) {
       const idx = lowerBound(beforeSeq);
       const start = Math.max(0, idx - limit);
       const slice = seqIndex.slice(start, idx);
       const events = await readEntries(slice);
-      return {
-        events,
-        min_seq: events[0]?.seq ?? 0,
-        max_seq: lastSeq,
-        has_more: start > 0,
-      };
+      return { events, min_seq: events[0]?.seq ?? 0, max_seq: lastSeq, has_more: start > 0 };
     },
     async readLatest(limit = SNAPSHOT_EVENT_LIMIT) {
       const start = Math.max(0, seqIndex.length - limit);
       const slice = seqIndex.slice(start);
       const events = await readEntries(slice);
-      return {
-        events,
-        min_seq: events[0]?.seq ?? 0,
-        max_seq: lastSeq,
-        has_more: start > 0,
-      };
+      return { events, min_seq: events[0]?.seq ?? 0, max_seq: lastSeq, has_more: start > 0 };
     },
     getOffset() {
       return byteOffset;
@@ -400,20 +537,10 @@ async function readBoundedNarratorFile(filePath) {
     return { exists: false, content: null, error: err?.message ?? String(err), mtime: null };
   }
   if (stat.size > NARRATOR_MAX_BYTES) {
-    return {
-      exists: true,
-      content: null,
-      error: 'size_limit_exceeded',
-      mtime: stat.mtime.toISOString(),
-    };
+    return { exists: true, content: null, error: 'size_limit_exceeded', mtime: stat.mtime.toISOString() };
   }
   const content = await fs.promises.readFile(filePath, 'utf8');
-  return {
-    exists: true,
-    content,
-    error: null,
-    mtime: stat.mtime.toISOString(),
-  };
+  return { exists: true, content, error: null, mtime: stat.mtime.toISOString() };
 }
 
 async function readNarratorPayload(swarmzDir) {
@@ -449,7 +576,6 @@ async function readNarratorPayload(swarmzDir) {
   }
 
   if (!jsonRes.exists && !htmlRes.exists) return null;
-
   return {
     source: jsonSource ?? htmlSource,
     view_json_raw: jsonRes.content,
@@ -489,6 +615,73 @@ async function readVerifyLogTail(swarmzDir, taskId, verification) {
   };
 }
 
+function defaultUiState() {
+  return {
+    schema_version: '1.0',
+    revision: 0,
+    updated_at: null,
+    active_view: 'stage',
+    filters: { agent: null, status: null, hide_inactive_mentions: false },
+    inspector: { open: false, task_id: null, agent: null, tab: 'diff' },
+    drafts: { steer_text_by_target: {} },
+    replay_prefs: { speed: 1, pacing: 'even' },
+  };
+}
+
+function validateControlBody(body) {
+  const action = body.action;
+  if (!CONTROL_ACTIONS.includes(action)) {
+    return { ok: false, error: `Invalid action "${action}". Expected one of: ${CONTROL_ACTIONS.join(', ')}` };
+  }
+  if (typeof body.idempotency_key !== 'string' || !IDEMPOTENCY_KEY_RE.test(body.idempotency_key)) {
+    return { ok: false, error: 'idempotency_key must match /^[A-Za-z0-9._:-]{4,128}$/' };
+  }
+  if (
+    body.expected_revision !== undefined &&
+    (!Number.isSafeInteger(body.expected_revision) || body.expected_revision < 0)
+  ) {
+    return { ok: false, error: 'expected_revision must be a non-negative integer' };
+  }
+  const source = body.source ?? 'studio_web';
+  if (!['studio_web', 'studio_mcp', 'cli'].includes(source)) {
+    return { ok: false, error: 'Invalid source' };
+  }
+  const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+    ? { ...body.payload }
+    : {};
+
+  if (action === 'steer') {
+    if (typeof payload.instruction !== 'string' || payload.instruction.trim().length === 0) {
+      return { ok: false, error: 'steer requires non-empty payload.instruction' };
+    }
+    if (payload.instruction.length > 4000) {
+      return { ok: false, error: 'steer payload.instruction exceeds 4000 chars' };
+    }
+    payload.timing = payload.timing ?? 'next_turn';
+  }
+
+  if (action === 'raise_budget') {
+    for (const k of ['max_total_tokens', 'max_cost_usd', 'max_wall_seconds']) {
+      if (payload[k] !== undefined && (typeof payload[k] !== 'number' || !Number.isFinite(payload[k]) || payload[k] <= 0)) {
+        return { ok: false, error: `raise_budget payload.${k} must be a positive finite number` };
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    value: {
+      action,
+      target: body.target && typeof body.target === 'object' && !Array.isArray(body.target) ? body.target : {},
+      payload,
+      expected_revision: body.expected_revision,
+      idempotency_key: body.idempotency_key,
+      source,
+      actor: typeof body.actor === 'string' && body.actor.trim() ? body.actor.trim() : 'human',
+    },
+  };
+}
+
 export function createStudioServer(options = {}) {
   const repoRoot = path.resolve(options.repoRoot ?? process.cwd());
   const swarmzDir = options.swarmzDir
@@ -496,21 +689,29 @@ export function createStudioServer(options = {}) {
     : getSwarmzPaths(repoRoot).root;
   const defaultUiDist = path.resolve(__dirname, '..', 'ui', 'dist', 'web');
   const uiDistDir = options.uiDistDir ? path.resolve(options.uiDistDir) : defaultUiDist;
-  const host = options.host ?? '127.0.0.1';
+
+  const remoteReadonly = Boolean(options.remoteReadonly);
+  const readOnly = Boolean(options.readOnly);
+  const bindAddr = normalizeBindAddr(options.bind ?? options.host ?? '127.0.0.1');
   const port = options.port ?? 0;
   const watchDebounceMs = options.watchDebounceMs ?? 25;
   const heartbeatMs = options.heartbeatMs ?? 15000;
   const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const maxDiffBytes = options.maxDiffBytes ?? DEFAULT_MAX_DIFF_BYTES;
+  const enableWs = options.enableWs !== false;
+  const maxWsClients = options.maxWsClients ?? 16;
+  const rotateToken = Boolean(options.rotateToken);
   const onBeforeRoute = typeof options.onBeforeRoute === 'function' ? options.onBeforeRoute : null;
 
-  if (host !== '127.0.0.1') {
+  // ADR-010 hard invariant: never bind non-loopback without explicit --remote-readonly
+  if (!isLoopbackAddr(bindAddr) && !remoteReadonly) {
     throw new Error(
-      `Phase 2 daemon refuses non-loopback host "${host}". Only "127.0.0.1" is permitted (ADR-010).`,
+      `Refusing non-loopback bind "${bindAddr}" without --remote-readonly (ADR-010).`,
     );
   }
 
   const sseClients = new Set();
+  const wsClients = new Set();
   const stateCache = { manifest: null, tasks: null };
   let activeWatcher = null;
   let rootWatcher = null;
@@ -520,7 +721,12 @@ export function createStudioServer(options = {}) {
   let closed = false;
   let lastRunId = null;
   let startedUrl = null;
+  let actualPort = port;
   let daemonJsonWritten = false;
+  let sessionToken = options.token ?? null;
+  let tokenPath = path.join(swarmzDir, TOKEN_FILENAME);
+  let allowedHosts = new Set();
+  let allowedOrigins = new Set();
 
   const eventsPath = path.join(swarmzDir, 'events.jsonl');
   const manifestPath = path.join(swarmzDir, 'manifest.json');
@@ -542,6 +748,24 @@ export function createStudioServer(options = {}) {
     },
   });
 
+  function getCapabilities(waitingForInit = false) {
+    const cap = remoteReadonly
+      ? {
+          steering_enabled: false,
+          read_only_remote: true,
+          ui_state_writable: false,
+          ws_logs_enabled: enableWs,
+        }
+      : {
+          steering_enabled: !readOnly,
+          read_only_remote: false,
+          ui_state_writable: !readOnly,
+          ws_logs_enabled: enableWs,
+        };
+    if (waitingForInit) cap.waiting_for_init = true;
+    return cap;
+  }
+
   function broadcast(eventName, payload, id) {
     if (sseClients.size === 0) return;
     const idLine = id !== undefined && id !== null ? `id: ${id}\n` : '';
@@ -560,6 +784,23 @@ export function createStudioServer(options = {}) {
     }
   }
 
+  function broadcastWsLog(payload) {
+    if (wsClients.size === 0) return;
+    const frame = encodeWsFrame(JSON.stringify(payload));
+    for (const socket of [...wsClients]) {
+      if (socket.destroyed || !socket.writable) {
+        wsClients.delete(socket);
+        continue;
+      }
+      if (socket.writableLength > WS_BACKPRESSURE_LIMIT) {
+        wsClients.delete(socket);
+        socket.destroy();
+        continue;
+      }
+      socket.write(frame);
+    }
+  }
+
   async function buildSnapshot() {
     const stateWarnings = [];
     const swarmzExists = fs.existsSync(swarmzDir);
@@ -567,15 +808,9 @@ export function createStudioServer(options = {}) {
     if (!swarmzExists) {
       return {
         schema_version: '1.0',
-        mode: 'readonly_local',
+        mode: remoteReadonly ? 'remote_readonly' : readOnly ? 'readonly_local' : 'local',
         server_time: new Date().toISOString(),
-        capabilities: {
-          steering_enabled: false,
-          read_only_remote: false,
-          ui_state_writable: false,
-          ws_logs_enabled: false,
-          waiting_for_init: true,
-        },
+        capabilities: getCapabilities(true),
         manifest: null,
         tasks: { revision: 0, tasks: [] },
         agents: [],
@@ -617,24 +852,14 @@ export function createStudioServer(options = {}) {
 
     return {
       schema_version: '1.0',
-      mode: 'readonly_local',
+      mode: remoteReadonly ? 'remote_readonly' : readOnly ? 'readonly_local' : 'local',
       server_time: new Date().toISOString(),
-      capabilities: {
-        steering_enabled: false,
-        read_only_remote: false,
-        ui_state_writable: false,
-        ws_logs_enabled: false,
-        ...(manifest ? {} : { waiting_for_init: true }),
-      },
+      capabilities: getCapabilities(!manifest),
       manifest,
       tasks: tasksDoc,
       agents,
       events: latest.events,
-      seq_window: {
-        min_seq: latest.min_seq,
-        max_seq: latest.max_seq,
-        has_more: latest.has_more,
-      },
+      seq_window: { min_seq: latest.min_seq, max_seq: latest.max_seq, has_more: latest.has_more },
       parse_warnings: allWarnings,
       narrator,
     };
@@ -644,7 +869,7 @@ export function createStudioServer(options = {}) {
     if (!startedUrl || !fs.existsSync(swarmzDir)) return;
     try {
       await atomicWriteJson(daemonJsonPath, {
-        url: startedUrl,
+        url: startedUrl.replace(/\/$/, ''),
         pid: process.pid,
         started_at: new Date().toISOString(),
       });
@@ -686,28 +911,19 @@ export function createStudioServer(options = {}) {
   function attachSwarmzWatcher() {
     if (activeWatcher || !fs.existsSync(swarmzDir)) return;
     try {
-      activeWatcher = fs.watch(swarmzDir, { recursive: true }, () => {
-        scheduleSync(true);
-      });
+      activeWatcher = fs.watch(swarmzDir, { recursive: true }, () => scheduleSync(true));
       activeWatcher.on('error', () => {
-        // Fallback safety net only on fs.watch error
-        if (!fallbackPollTimer) {
-          fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
-        }
+        if (!fallbackPollTimer) fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
       });
       writeDaemonJsonIfPossible();
     } catch {
       try {
         activeWatcher = fs.watch(swarmzDir, () => scheduleSync(true));
         activeWatcher.on('error', () => {
-          if (!fallbackPollTimer) {
-            fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
-          }
+          if (!fallbackPollTimer) fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
         });
       } catch {
-        if (!fallbackPollTimer) {
-          fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
-        }
+        if (!fallbackPollTimer) fallbackPollTimer = setInterval(() => scheduleSync(false), 1000);
       }
     }
   }
@@ -719,9 +935,7 @@ export function createStudioServer(options = {}) {
       resolved = await resolveContainedPath('index.html', [uiDistDir]);
     }
     if (!resolved.ok) {
-      if (resolved.status === 403) {
-        return sendJson(res, 403, { error: 'path_outside_allowed_root' });
-      }
+      if (resolved.status === 403) return sendJson(res, 403, { error: 'path_outside_allowed_root' });
       return sendJson(res, 404, {
         error: 'ui_not_built',
         message: 'Studio UI bundle not found. Run "npm --prefix ui run build".',
@@ -731,24 +945,18 @@ export function createStudioServer(options = {}) {
     const ext = path.extname(resolved.realPath).toLowerCase();
     const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
     const isHashedAsset = urlPath.startsWith('/assets/') && ext !== '.html';
-    const headers = {
-      'Content-Type': contentType,
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Cache-Control': isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-store',
-    };
-
     try {
       const stat = await fs.promises.stat(resolved.realPath);
-      if (!stat.isFile()) {
-        return sendJson(res, 404, { error: 'not_found' });
-      }
-      headers['Content-Length'] = stat.size;
-      res.writeHead(200, headers);
-      if (req.method === 'HEAD') {
-        res.end();
-        return;
-      }
+      if (!stat.isFile()) return sendJson(res, 404, { error: 'not_found' });
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Length': stat.size,
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'DENY',
+        'Cache-Control': isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-store',
+      });
+      if (req.method === 'HEAD') return res.end();
       fs.createReadStream(resolved.realPath).pipe(res);
     } catch {
       return sendJson(res, 404, { error: 'not_found' });
@@ -757,20 +965,14 @@ export function createStudioServer(options = {}) {
 
   async function handleApiFile(res, url) {
     const rawFilePath = url.searchParams.get('path');
-    if (!rawFilePath) {
-      return sendJson(res, 400, { error: 'missing_path_param' });
-    }
+    if (!rawFilePath) return sendJson(res, 400, { error: 'missing_path_param' });
     const resolved = await resolveContainedPath(rawFilePath, [repoRoot, swarmzDir]);
-    if (!resolved.ok) {
-      return sendJson(res, resolved.status, { error: resolved.reason });
-    }
+    if (!resolved.ok) return sendJson(res, resolved.status, { error: resolved.reason });
 
     let stat;
     try {
       stat = await fs.promises.stat(resolved.realPath);
-      if (!stat.isFile()) {
-        return sendJson(res, 400, { error: 'not_a_file' });
-      }
+      if (!stat.isFile()) return sendJson(res, 400, { error: 'not_a_file' });
     } catch {
       return sendJson(res, 404, { error: 'not_found' });
     }
@@ -783,7 +985,6 @@ export function createStudioServer(options = {}) {
     const limit = Math.min(rawLimit, MAX_FILE_LIMIT_BYTES);
     const offset = Math.min(rawOffset, stat.size);
 
-    // Binary check on first 8 KiB
     const handle = await fs.promises.open(resolved.realPath, 'r');
     try {
       const probeLen = Math.min(8192, stat.size);
@@ -807,7 +1008,6 @@ export function createStudioServer(options = {}) {
       const buf = Buffer.alloc(toRead);
       if (toRead > 0) await handle.read(buf, 0, toRead, offset);
       const nextOffset = offset + toRead < stat.size ? offset + toRead : null;
-
       return sendJson(res, 200, {
         path: rawFilePath,
         total_bytes: stat.size,
@@ -824,15 +1024,11 @@ export function createStudioServer(options = {}) {
 
   async function handleApiDiff(res, url) {
     const taskId = url.searchParams.get('task_id');
-    if (!taskId) {
-      return sendJson(res, 400, { error: 'missing_task_id' });
-    }
+    if (!taskId) return sendJson(res, 400, { error: 'missing_task_id' });
 
     const snap = await buildSnapshot();
     const task = snap.tasks?.tasks?.find((t) => t.id === taskId);
-    if (!task) {
-      return sendJson(res, 404, { error: 'task_not_found' });
-    }
+    if (!task) return sendJson(res, 404, { error: 'task_not_found' });
 
     const rawOffset = Number(url.searchParams.get('offset') ?? '0');
     const rawLimit = Number(url.searchParams.get('limit') ?? String(maxDiffBytes));
@@ -860,17 +1056,13 @@ export function createStudioServer(options = {}) {
     }
 
     const wtResolved = await resolveContainedPath(wtRel, [swarmzDir, repoRoot]);
-    if (!wtResolved.ok) {
-      return sendJson(res, wtResolved.status, { error: wtResolved.reason });
-    }
+    if (!wtResolved.ok) return sendJson(res, wtResolved.status, { error: wtResolved.reason });
 
     const fileParam = url.searchParams.get('file');
     let relFileForGit = null;
     if (fileParam) {
       const fileResolved = await resolveContainedPath(fileParam, [wtResolved.realPath]);
-      if (!fileResolved.ok) {
-        return sendJson(res, fileResolved.status, { error: fileResolved.reason });
-      }
+      if (!fileResolved.ok) return sendJson(res, fileResolved.status, { error: fileResolved.reason });
       relFileForGit = path.relative(wtResolved.realPath, fileResolved.realPath).replace(/\\/g, '/');
     }
 
@@ -879,22 +1071,14 @@ export function createStudioServer(options = {}) {
     try {
       const args = ['diff', '--no-color', '--unified=3', diffBase];
       if (relFileForGit) args.push('--', relFileForGit);
-      const out = await execFile('git', args, {
-        cwd: wtResolved.realPath,
-        maxBuffer: 20 * 1024 * 1024,
-        windowsHide: true,
-      });
+      const out = await execFile('git', args, { cwd: wtResolved.realPath, maxBuffer: 20 * 1024 * 1024, windowsHide: true });
       diffStdout = out.stdout;
     } catch {
       diffBase = 'HEAD';
       try {
         const args = ['diff', '--no-color', '--unified=3', 'HEAD'];
         if (relFileForGit) args.push('--', relFileForGit);
-        const out = await execFile('git', args, {
-          cwd: wtResolved.realPath,
-          maxBuffer: 20 * 1024 * 1024,
-          windowsHide: true,
-        });
+        const out = await execFile('git', args, { cwd: wtResolved.realPath, maxBuffer: 20 * 1024 * 1024, windowsHide: true });
         diffStdout = out.stdout;
       } catch {
         diffStdout = '';
@@ -938,34 +1122,90 @@ export function createStudioServer(options = {}) {
       return sendJson(res, 400, { error: 'mutually_exclusive_params', message: 'Use since XOR beforeSeq' });
     }
     const limit = Number(limitRaw);
-    if (!Number.isInteger(limit) || limit < 1) {
-      return sendJson(res, 400, { error: 'invalid_limit' });
-    }
+    if (!Number.isInteger(limit) || limit < 1) return sendJson(res, 400, { error: 'invalid_limit' });
     const clampedLimit = Math.min(limit, 200);
 
     await tailer.sync();
-
     let result;
     if (sinceRaw !== null) {
       const since = Number(sinceRaw);
-      if (!Number.isInteger(since) || since < 0) {
-        return sendJson(res, 400, { error: 'invalid_since' });
-      }
+      if (!Number.isInteger(since) || since < 0) return sendJson(res, 400, { error: 'invalid_since' });
       result = await tailer.readSinceSeq(since, clampedLimit);
     } else if (beforeRaw !== null) {
       const beforeSeq = Number(beforeRaw);
-      if (!Number.isInteger(beforeSeq) || beforeSeq < 0) {
-        return sendJson(res, 400, { error: 'invalid_beforeSeq' });
-      }
+      if (!Number.isInteger(beforeSeq) || beforeSeq < 0) return sendJson(res, 400, { error: 'invalid_beforeSeq' });
       result = await tailer.readBeforeSeq(beforeSeq, clampedLimit);
     } else {
       result = await tailer.readLatest(clampedLimit);
     }
+    return sendJson(res, 200, { ...result, parse_warnings: tailer.getParseWarnings() });
+  }
 
-    return sendJson(res, 200, {
-      ...result,
-      parse_warnings: tailer.getParseWarnings(),
-    });
+  async function handleApiControl(req, res) {
+    let body;
+    try {
+      body = await readJsonBody(req, { maxBytes: MAX_BODY_BYTES });
+    } catch (err) {
+      return sendJson(res, err.status ?? 400, { ok: false, code: err.code ?? 'bad_request', message: err.message });
+    }
+
+    const validated = validateControlBody(body);
+    if (!validated.ok) {
+      return sendJson(res, 400, { ok: false, code: 'invalid_schema', message: validated.error });
+    }
+
+    try {
+      const resCtrl = await appendControl(repoRoot, validated.value);
+      const snap = await readSnapshot(repoRoot);
+      const currentRev = snap.manifest?.revision ?? 0;
+
+      if (resCtrl.deduplicated) {
+        return sendJson(res, 200, {
+          ok: true,
+          cmd_id: resCtrl.cmd?.cmd_id ?? null,
+          deduplicated: true,
+          revision: currentRev,
+          event_seq: null,
+        });
+      }
+
+      await tailer.sync();
+      return sendJson(res, 202, {
+        ok: true,
+        cmd_id: resCtrl.cmd.cmd_id,
+        deduplicated: false,
+        revision: currentRev,
+        event_seq: resCtrl.event?.seq ?? null,
+      });
+    } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        await appendEvent(repoRoot, {
+          type: 'control_applied',
+          actor: validated.value.actor,
+          task_id: validated.value.target?.task_id ?? null,
+          refs: [],
+          provenance: 'system',
+          data: {
+            action: validated.value.action,
+            idempotency_key: validated.value.idempotency_key,
+            expected_revision: err.expectedRevision,
+            current_revision: err.currentRevision,
+            result: 'conflict',
+          },
+        }).catch(() => {});
+        return sendJson(res, 409, {
+          ok: false,
+          code: 'revision_conflict',
+          expected_revision: err.expectedRevision,
+          current_revision: err.currentRevision,
+          message: err.message,
+        });
+      }
+      if (err instanceof NotInitializedError) {
+        return sendJson(res, 409, { ok: false, code: 'not_initialized', message: err.message });
+      }
+      return sendJson(res, 400, { ok: false, code: err.code ?? 'control_error', message: err.message });
+    }
   }
 
   async function handleSseStream(req, res, url) {
@@ -978,6 +1218,7 @@ export function createStudioServer(options = {}) {
     });
     res.flushHeaders?.();
     res.write(': connected\n\n');
+    res.write(`event: hello\ndata: ${JSON.stringify({ capabilities: getCapabilities() })}\n\n`);
 
     await tailer.sync();
 
@@ -1005,19 +1246,37 @@ export function createStudioServer(options = {}) {
     }
 
     sseClients.add(res);
-    req.on('close', () => {
-      sseClients.delete(res);
-    });
+    req.on('close', () => sseClients.delete(res));
   }
 
   const server = http.createServer(async (req, res) => {
     try {
-      // DNS rebinding guard: accept only loopback Host headers
-      if (!isLoopbackHostHeader(req.headers.host)) {
-        return sendJson(res, 403, { error: 'forbidden_host' });
+      const url = new URL(req.url ?? '/', `http://${req.headers.host || '127.0.0.1'}`);
+
+      // 1. Validate Host header (DNS rebinding guard)
+      const hostCheck = authorizeRequest(req, {
+        token: sessionToken,
+        allowedHosts,
+        allowedOrigins,
+        requireAuth: false,
+      });
+      if (!hostCheck.ok) {
+        return sendJson(res, hostCheck.status, {
+          ok: false,
+          error: hostCheck.code,
+          code: hostCheck.code,
+          message: hostCheck.message,
+        });
       }
 
-      const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
+      // 2. ADR-010 router-level hard block for --remote-readonly (runs BEFORE auth & routing)
+      if (remoteReadonly && MUTATING_METHODS.has(req.method ?? '')) {
+        return sendJson(res, 403, {
+          ok: false,
+          code: 'remote_readonly',
+          message: 'Server is running in --remote-readonly mode; mutating requests are disabled.',
+        });
+      }
 
       if (onBeforeRoute) {
         const handled = await onBeforeRoute(req, res, {
@@ -1030,8 +1289,8 @@ export function createStudioServer(options = {}) {
         if (handled) return;
       }
 
-      // Phase 2 is strictly read-only
-      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method ?? '')) {
+      // 3. Explicit Phase 2 legacy readOnly flag returns 405
+      if (readOnly && MUTATING_METHODS.has(req.method ?? '')) {
         return sendJson(
           res,
           405,
@@ -1041,9 +1300,81 @@ export function createStudioServer(options = {}) {
       }
 
       if (req.method === 'OPTIONS') {
-        res.writeHead(204, { Allow: 'GET, HEAD, OPTIONS' });
+        res.writeHead(204, {
+          Allow: remoteReadonly || readOnly ? 'GET, HEAD, OPTIONS' : 'GET, HEAD, OPTIONS, POST, PUT',
+        });
         res.end();
         return;
+      }
+
+      // Enforce auth on all /api/v1/* GET routes when remoteReadonly is enabled
+      const isApiRoute = url.pathname.startsWith('/api/');
+      if (isApiRoute && remoteReadonly && req.method === 'GET') {
+        const auth = authorizeRequest(req, {
+          token: sessionToken,
+          allowedHosts,
+          allowedOrigins,
+          requireAuth: true,
+        });
+        if (!auth.ok) {
+          return sendJson(res, auth.status, { ok: false, code: auth.code, message: auth.message });
+        }
+      }
+
+      // Mutating routes (loopback + Bearer + Origin)
+      if (url.pathname === '/api/v1/control' && req.method === 'POST') {
+        const auth = authorizeRequest(req, {
+          token: sessionToken,
+          allowedHosts,
+          allowedOrigins,
+          requireAuth: true,
+          requireOrigin: false,
+        });
+        if (!auth.ok) {
+          return sendJson(res, auth.status, { ok: false, code: auth.code, message: auth.message });
+        }
+        return await handleApiControl(req, res);
+      }
+
+      if (url.pathname === '/api/v1/ui-state' && req.method === 'PUT') {
+        const auth = authorizeRequest(req, {
+          token: sessionToken,
+          allowedHosts,
+          allowedOrigins,
+          requireAuth: true,
+          requireOrigin: false,
+        });
+        if (!auth.ok) {
+          return sendJson(res, auth.status, { ok: false, code: auth.code, message: auth.message });
+        }
+        let body;
+        try {
+          body = await readJsonBody(req, { maxBytes: MAX_BODY_BYTES });
+        } catch (err) {
+          return sendJson(res, err.status ?? 400, { ok: false, code: err.code ?? 'bad_request', message: err.message });
+        }
+        const existing = (await readUiState(repoRoot)) ?? defaultUiState();
+        const merged = {
+          ...existing,
+          ...(body.active_view !== undefined ? { active_view: body.active_view } : {}),
+          ...(body.filters !== undefined ? { filters: body.filters } : {}),
+          ...(body.inspector !== undefined ? { inspector: body.inspector } : {}),
+          ...(body.drafts !== undefined ? { drafts: body.drafts } : {}),
+          ...(body.replay_prefs !== undefined ? { replay_prefs: body.replay_prefs } : {}),
+          schema_version: '1.0',
+          revision: (existing.revision ?? 0) + 1,
+        };
+        const saved = await writeUiState(repoRoot, merged);
+        return sendJson(res, 200, { ok: true, revision: saved.revision, updated_at: saved.updated_at });
+      }
+
+      if (url.pathname === '/api/v1/ui-state' && req.method === 'GET') {
+        const state = (await readUiState(repoRoot)) ?? defaultUiState();
+        return sendJson(res, 200, state);
+      }
+
+      if (MUTATING_METHODS.has(req.method ?? '')) {
+        return sendJson(res, 405, { error: 'method_not_allowed' }, { Allow: 'GET, HEAD, OPTIONS' });
       }
 
       if (url.pathname === '/api/v1/snapshot') {
@@ -1052,21 +1383,11 @@ export function createStudioServer(options = {}) {
         if (snap.manifest?.run_id) lastRunId = snap.manifest.run_id;
         return sendJson(res, 200, snap);
       }
-      if (url.pathname === '/api/v1/events') {
-        return await handleApiEvents(res, url);
-      }
-      if (url.pathname === '/api/v1/diff') {
-        return await handleApiDiff(res, url);
-      }
-      if (url.pathname === '/api/v1/file') {
-        return await handleApiFile(res, url);
-      }
-      if (url.pathname === '/api/v1/stream') {
-        return await handleSseStream(req, res, url);
-      }
-      if (url.pathname.startsWith('/api/')) {
-        return sendJson(res, 404, { error: 'not_found' });
-      }
+      if (url.pathname === '/api/v1/events') return await handleApiEvents(res, url);
+      if (url.pathname === '/api/v1/diff') return await handleApiDiff(res, url);
+      if (url.pathname === '/api/v1/file') return await handleApiFile(res, url);
+      if (url.pathname === '/api/v1/stream') return await handleSseStream(req, res, url);
+      if (isApiRoute) return sendJson(res, 404, { error: 'not_found' });
 
       return await handleStatic(req, res, url.pathname);
     } catch (err) {
@@ -1078,22 +1399,132 @@ export function createStudioServer(options = {}) {
     }
   });
 
+  // Optional RFC 6455 read-only /ws log stream (strictly outbound, ADR-004)
+  server.on('upgrade', (req, socket) => {
+    const url = new URL(req.url ?? '/', `http://${req.headers.host || '127.0.0.1'}`);
+    if (!enableWs || url.pathname !== '/ws') {
+      socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    if (wsClients.size >= maxWsClients) {
+      socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    const auth = authorizeRequest(req, {
+      token: sessionToken,
+      allowedHosts,
+      allowedOrigins,
+      requireAuth: true,
+      allowWsSubprotocol: true,
+    });
+    if (!auth.ok) {
+      socket.write(`HTTP/1.1 ${auth.status} ${auth.status === 401 ? 'Unauthorized' : 'Forbidden'}\r\n\r\n`);
+      socket.destroy();
+      return;
+    }
+
+    const wsKey = req.headers['sec-websocket-key'];
+    if (typeof wsKey !== 'string' || !wsKey) {
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    const accept = crypto
+      .createHash('sha1')
+      .update(`${wsKey}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+      .digest('base64');
+
+    const headers = [
+      'HTTP/1.1 101 Switching Protocols',
+      'Upgrade: websocket',
+      'Connection: Upgrade',
+      `Sec-WebSocket-Accept: ${accept}`,
+    ];
+    const reqProto = req.headers['sec-websocket-protocol'];
+    if (typeof reqProto === 'string') {
+      const bearerProto = reqProto
+        .split(',')
+        .map((s) => s.trim())
+        .find((s) => s.startsWith('swarmz.bearer.'));
+      if (bearerProto) headers.push(`Sec-WebSocket-Protocol: ${bearerProto}`);
+    }
+    socket.write(headers.join('\r\n') + '\r\n\r\n');
+
+    wsClients.add(socket);
+    socket.on('close', () => wsClients.delete(socket));
+    socket.on('error', () => wsClients.delete(socket));
+
+    // Reject unsolicited inbound text/binary frames with WS close code 1008
+    socket.on('data', (buf) => {
+      if (buf.length < 2) return;
+      const opcode = buf[0] & 0x0f;
+      if (opcode === 0x8) {
+        wsClients.delete(socket);
+        socket.end();
+      } else if (opcode === 0x9) {
+        // ping -> pong
+        socket.write(Buffer.from([0x8a, 0x00]));
+      } else if (opcode === 0x1 || opcode === 0x2) {
+        socket.write(encodeWsClose(1008, 'Read-only log stream'));
+        wsClients.delete(socket);
+        socket.end();
+      }
+    });
+  });
+
   return {
     server,
     broadcast,
+    broadcastWsLog,
+    get readOnlyRemote() {
+      return remoteReadonly;
+    },
+    get token() {
+      return sessionToken;
+    },
+    get tokenPath() {
+      return tokenPath;
+    },
+    get allowedHosts() {
+      return allowedHosts;
+    },
+    get allowedOrigins() {
+      return allowedOrigins;
+    },
+    get port() {
+      return actualPort;
+    },
+    get host() {
+      return bindAddr;
+    },
     getStats() {
       return {
         clients: sseClients.size,
+        wsClients: wsClients.size,
         lastSeq: tailer.getLastSeq(),
         offset: tailer.getOffset(),
         url: startedUrl,
+        remoteReadonly,
       };
     },
     async start() {
+      if (!sessionToken) {
+        if (fs.existsSync(swarmzDir) || !readOnly) {
+          const ensured = await ensureTokenFile(swarmzDir, { rotate: rotateToken });
+          sessionToken = ensured.token;
+          tokenPath = ensured.tokenPath;
+        } else {
+          sessionToken = generateSessionToken();
+        }
+      }
+
       await tailer.start();
       attachSwarmzWatcher();
 
-      // If .swarmz/ does not exist yet, watch repoRoot until it appears
       if (!activeWatcher && fs.existsSync(repoRoot)) {
         try {
           rootWatcher = fs.watch(repoRoot, (_eventType, filename) => {
@@ -1108,35 +1539,44 @@ export function createStudioServer(options = {}) {
           });
           rootWatcher.on('error', () => {});
         } catch {
-          // Ignore watch errors on repoRoot
+          // Ignore
         }
       }
 
       await new Promise((resolve, reject) => {
         server.once('error', reject);
-        server.listen(port, host, () => {
+        server.listen(port, bindAddr, () => {
           server.removeListener('error', reject);
           resolve();
         });
       });
 
       const addr = server.address();
-      const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-      startedUrl = `http://${host}:${actualPort}/`;
+      actualPort = typeof addr === 'object' && addr ? addr.port : port;
+      const sets = buildAllowedSets(bindAddr, actualPort);
+      allowedHosts = sets.allowedHosts;
+      allowedOrigins = sets.allowedOrigins;
+      const urlHost = bindAddr.includes(':') && !bindAddr.startsWith('[') ? `[${bindAddr}]` : bindAddr;
+      startedUrl = `http://${urlHost}:${actualPort}/`;
       await writeDaemonJsonIfPossible();
 
       heartbeatTimer = setInterval(() => {
         for (const res of [...sseClients]) {
-          if (res.writableEnded || res.destroyed) {
-            sseClients.delete(res);
-          } else {
-            res.write(': keepalive\n\n');
-          }
+          if (res.writableEnded || res.destroyed) sseClients.delete(res);
+          else res.write(': keepalive\n\n');
         }
       }, heartbeatMs);
       heartbeatTimer.unref?.();
 
-      return { url: startedUrl, port: actualPort, host };
+      return {
+        url: startedUrl,
+        launchUrl: `${startedUrl}#token=${sessionToken}`,
+        port: actualPort,
+        host: bindAddr,
+        token: sessionToken,
+        tokenPath,
+        remoteReadonly,
+      };
     },
     async close() {
       closed = true;
@@ -1159,6 +1599,16 @@ export function createStudioServer(options = {}) {
         }
       }
       sseClients.clear();
+
+      for (const socket of [...wsClients]) {
+        try {
+          socket.destroy();
+        } catch {
+          // Ignore
+        }
+      }
+      wsClients.clear();
+
       await tailer.close();
 
       if (daemonJsonWritten) {
@@ -1176,12 +1626,17 @@ export async function startCliServer(flags = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`Invalid --port value: ${flags.port}. Must be an integer 0..65535.`);
   }
+  const remoteReadonly = Boolean(flags.remoteReadonly);
+  const bind = flags.bind ?? (remoteReadonly ? '0.0.0.0' : '127.0.0.1');
+
   const instance = createStudioServer({
     repoRoot: flags.repoRoot ?? process.cwd(),
     swarmzDir: flags.swarmzDir,
     uiDistDir: flags.uiDistDir,
-    host: '127.0.0.1',
+    bind,
     port,
+    remoteReadonly,
+    rotateToken: Boolean(flags.rotateToken),
   });
   const info = await instance.start();
   return {

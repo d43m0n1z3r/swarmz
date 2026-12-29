@@ -84,7 +84,8 @@ Commands:
   diff       Show paged git diff and out_of_lease warnings for a task
   attach     Print tmux attach command (or PID/log path) for an agent/task
   status     Print run summary, DAG counts, usage totals, and parse warnings
-  serve      Start loopback read-only Swarmz Live Studio HTTP/SSE daemon
+  serve      Start Swarmz Live Studio HTTP/SSE daemon (--remote-readonly, --bind)
+  doctor     Validate Node, git worktree, hooks.json protojson, and plugin manifest
   archive    Archive active run metadata under .swarmz/runs/<run-id>/
 `;
   process.stdout.write(text);
@@ -1148,6 +1149,9 @@ async function cmdServe(repoRoot, args, useJson) {
     args,
     options: {
       port: { type: 'string', default: '0' },
+      bind: { type: 'string' },
+      'remote-readonly': { type: 'boolean', default: false },
+      'rotate-token': { type: 'boolean', default: false },
       open: { type: 'boolean', default: false },
       'swarmz-dir': { type: 'string' },
       'ui-dist': { type: 'string' },
@@ -1159,22 +1163,47 @@ async function cmdServe(repoRoot, args, useJson) {
   if (port === undefined || port < 0 || port > 65535) {
     throw new CliError(`Invalid --port: ${values.port}. Must be 0..65535.`, 'INVALID_ARG', EXIT.USAGE_ERROR);
   }
+  const remoteReadonly = Boolean(values['remote-readonly']);
+  const bind = values.bind ?? (remoteReadonly ? '0.0.0.0' : '127.0.0.1');
+  const normBind = bind.replace(/^\[|\]$/g, '').toLowerCase();
+  const isLoopback = normBind === '127.0.0.1' || normBind === '::1' || normBind === 'localhost';
+  if (!isLoopback && !remoteReadonly) {
+    throw new CliError(
+      `Refusing non-loopback --bind "${bind}" without --remote-readonly (ADR-010).`,
+      'UNSAFE_BIND',
+      EXIT.USAGE_ERROR,
+    );
+  }
 
   const { startCliServer } = await import('../daemon/server.mjs');
   const instance = await startCliServer({
     repoRoot,
     port,
+    bind,
+    remoteReadonly,
+    rotateToken: Boolean(values['rotate-token']),
     swarmzDir: values['swarmz-dir'],
     uiDistDir: values['ui-dist'],
   });
 
+  const banner = remoteReadonly
+    ? `Swarmz Live Studio (READ-ONLY REMOTE, HTTP/no-TLS — mutating routes return 403)\nLaunch URL: ${instance.launchUrl}`
+    : `Swarmz Live Studio listening at ${instance.launchUrl}`;
+
   emitOutput(
-    { url: instance.url, port: instance.port, host: instance.host, mode: 'readonly_local' },
-    `Swarmz Live Studio (read-only) listening at ${instance.url}`,
+    {
+      url: instance.url,
+      launch_url: instance.launchUrl,
+      port: instance.port,
+      host: instance.host,
+      mode: remoteReadonly ? 'remote_readonly' : 'local',
+      remote_readonly: remoteReadonly,
+    },
+    banner,
     useJson,
   );
 
-  if (values.open) openBrowserUrl(instance.url);
+  if (values.open && isLoopback) openBrowserUrl(instance.launchUrl);
 
   await new Promise((resolve) => {
     const shutdown = async () => {
@@ -1188,7 +1217,29 @@ async function cmdServe(repoRoot, args, useJson) {
   });
 }
 
-// Command registry — Phase 3 extends with `doctor` and remote-readonly flags
+async function cmdDoctor(repoRoot, args, useJson) {
+  const { runDoctor } = await import('./doctor.mjs');
+  const checkPlugin = args.includes('--check-plugin');
+  const strict = args.includes('--strict');
+  const result = await runDoctor({ rootDir: repoRoot, repoDir: repoRoot, checkPlugin });
+
+  emitOutput(
+    result,
+    [
+      ...result.checks.map(
+        (c) => `[${c.status === 'pass' ? 'PASS' : c.status === 'warn' ? 'WARN' : 'FAIL'}] ${c.name}: ${c.detail}`,
+      ),
+      `Summary: ${result.summary.pass} pass, ${result.summary.warn} warn, ${result.summary.fail} fail`,
+    ].join('\n'),
+    useJson,
+  );
+
+  if (!result.ok || (strict && result.summary.warn > 0)) {
+    process.exitCode = EXIT.OP_ERROR;
+  }
+}
+
+// Command registry
 const COMMANDS = {
   init: cmdInit,
   plan: cmdPlan,
@@ -1201,6 +1252,7 @@ const COMMANDS = {
   attach: cmdAttach,
   status: cmdStatus,
   serve: cmdServe,
+  doctor: cmdDoctor,
   archive: cmdArchive,
 };
 

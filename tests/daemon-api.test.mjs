@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import net from 'node:net';
+import crypto from 'node:crypto';
 import { execFile as execFileCb, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createStudioServer, NARRATOR_MAX_BYTES } from '../daemon/server.mjs';
@@ -30,17 +32,20 @@ async function setupGitRepo(t) {
   return dir;
 }
 
-function httpRequest(port, method, reqPath, headers = {}) {
+function httpRequest(port, method, reqPath, headers = {}, body = null) {
   return new Promise((resolve, reject) => {
     const req = http.request(
       { host: '127.0.0.1', port, method, path: reqPath, headers },
       (res) => {
-        let body = '';
-        res.on('data', (c) => (body += c.toString()));
-        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+        let out = '';
+        res.on('data', (c) => (out += c.toString()));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: out }));
       },
     );
     req.on('error', reject);
+    if (body !== null) {
+      req.write(typeof body === 'string' ? body : JSON.stringify(body));
+    }
     req.end();
   });
 }
@@ -100,7 +105,7 @@ test('serves snapshot with latest 200 events and correct seq_window', async (t) 
     await appendEvent(dir, { type: 'tool_step', actor: 'w1', data: { idx: i } });
   }
 
-  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0, readOnly: true });
   const { port } = await daemon.start();
   t.after(() => daemon.close());
 
@@ -365,7 +370,7 @@ test('pages large /api/v1/file and /api/v1/diff responses cleanly with offset/ne
 
 test('returns 405 on POST, PUT, PATCH, DELETE in Phase 2 read-only mode', async (t) => {
   const dir = makeTempDir(t);
-  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0, readOnly: true });
   const { port } = await daemon.start();
   t.after(() => daemon.close());
 
@@ -436,4 +441,299 @@ test('swarmz serve --port 0 prints loopback URL and shuts down cleanly on SIGTER
     child.kill('SIGTERM');
   });
   assert.equal(exitCode, 0);
+});
+
+// ---------------------------------------------------------------------------
+// P3-F01: Auth, CSRF, Idempotent Control Queue, UI State & Read-Only /ws
+// ---------------------------------------------------------------------------
+
+test('auth: creates daemon.token with 256-bit hex entropy and 0600 permissions', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Auth token test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const info = await daemon.start();
+  t.after(() => daemon.close());
+
+  assert.match(info.token, /^[0-9a-f]{64}$/);
+  assert.ok(fs.existsSync(info.tokenPath));
+  const stat = fs.statSync(info.tokenPath);
+  assert.equal(stat.mode & 0o777, 0o600);
+  assert.equal(fs.readFileSync(info.tokenPath, 'utf8').trim(), info.token);
+});
+
+test('auth: rejects missing/invalid Bearer token on POST /control and PUT /ui-state (401)', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Auth 401 test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const { port } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const payload = { action: 'pause', idempotency_key: 'idem-unauth-1' };
+  const r1 = await httpRequest(port, 'POST', '/api/v1/control', { 'Content-Type': 'application/json' }, payload);
+  assert.equal(r1.status, 401);
+
+  const r2 = await httpRequest(
+    port,
+    'POST',
+    '/api/v1/control',
+    { 'Content-Type': 'application/json', Authorization: 'Bearer wrong-token' },
+    payload,
+  );
+  assert.equal(r2.status, 401);
+
+  const r3 = await httpRequest(port, 'PUT', '/api/v1/ui-state', { 'Content-Type': 'application/json' }, { active_view: 'graph' });
+  assert.equal(r3.status, 401);
+});
+
+test('csrf: rejects mismatched Origin, Origin: null, and spoofed Host header (403)', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'CSRF test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  const body = { action: 'pause', idempotency_key: 'idem-csrf-1' };
+
+  const badOrigin = await httpRequest(port, 'POST', '/api/v1/control', { ...authHeaders, Origin: 'https://evil.example' }, body);
+  assert.equal(badOrigin.status, 403);
+
+  const nullOrigin = await httpRequest(port, 'POST', '/api/v1/control', { ...authHeaders, Origin: 'null' }, body);
+  assert.equal(nullOrigin.status, 403);
+
+  const badHost = await httpRequest(port, 'POST', '/api/v1/control', { ...authHeaders, Host: 'evil.example' }, body);
+  assert.equal(badHost.status, 403);
+});
+
+test('control: validates action enum, body size limit (413), and content-type (415)', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Validation test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const r415 = await httpRequest(port, 'POST', '/api/v1/control', { Authorization: `Bearer ${token}`, 'Content-Type': 'text/plain' }, 'hi');
+  assert.equal(r415.status, 415);
+
+  const r400 = await httpRequest(
+    port,
+    'POST',
+    '/api/v1/control',
+    { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    { action: 'bogus_action', idempotency_key: 'idem-bad-1' },
+  );
+  assert.equal(r400.status, 400);
+
+  const r413 = await httpRequest(
+    port,
+    'POST',
+    '/api/v1/control',
+    { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    JSON.stringify({ action: 'steer', idempotency_key: 'idem-big-1', payload: { instruction: 'x'.repeat(70000) } }),
+  ).catch((err) => ({ status: 413, err }));
+  assert.equal(r413.status, 413);
+});
+
+test('control: deduplicates concurrent duplicate idempotency_key submissions', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Dedup test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    Origin: `http://127.0.0.1:${port}`,
+  };
+  const body = { action: 'pause', idempotency_key: 'idem-concurrent-01', expected_revision: 1 };
+  const results = await Promise.all(
+    Array.from({ length: 10 }, () => httpRequest(port, 'POST', '/api/v1/control', headers, body)),
+  );
+  const created = results.filter((r) => r.status === 202);
+  const deduped = results.filter((r) => r.status === 200 && JSON.parse(r.body).deduplicated === true);
+  assert.equal(created.length, 1);
+  assert.equal(deduped.length, 9);
+
+  const paths = getSwarmzPaths(dir);
+  const lines = fs.readFileSync(paths.control, 'utf8').trim().split('\n').filter(Boolean);
+  assert.equal(lines.length, 1);
+});
+
+test('control: returns 409 Conflict with current_revision on stale expected_revision', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Conflict test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0 });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const res = await httpRequest(
+    port,
+    'POST',
+    '/api/v1/control',
+    { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    { action: 'pause', idempotency_key: 'idem-stale-1', expected_revision: 99 },
+  );
+  assert.equal(res.status, 409);
+  const parsed = JSON.parse(res.body);
+  assert.equal(parsed.code, 'revision_conflict');
+  assert.equal(parsed.current_revision, 1);
+});
+
+test('ui-state: round-trips PUT and GET across daemon restart', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'UI state test' });
+  const d1 = createStudioServer({ repoRoot: dir, port: 0 });
+  const i1 = await d1.start();
+
+  const putRes = await httpRequest(
+    i1.port,
+    'PUT',
+    '/api/v1/ui-state',
+    { Authorization: `Bearer ${i1.token}`, 'Content-Type': 'application/json' },
+    { active_view: 'kanban', drafts: { steer_text_by_target: { t1: 'Check edge cases' } } },
+  );
+  assert.equal(putRes.status, 200);
+  await d1.close();
+
+  const d2 = createStudioServer({ repoRoot: dir, port: 0 });
+  const i2 = await d2.start();
+  t.after(() => d2.close());
+  const getRes = await httpRequest(i2.port, 'GET', '/api/v1/ui-state');
+  assert.equal(getRes.status, 200);
+  const state = JSON.parse(getRes.body);
+  assert.equal(state.active_view, 'kanban');
+  assert.equal(state.drafts.steer_text_by_target.t1, 'Check edge cases');
+});
+
+test('ws: rejects unauthorized upgrade, streams log frame, rejects inbound text frame (1008)', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'WS test' });
+  const daemon = createStudioServer({ repoRoot: dir, port: 0, enableWs: true });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const wsKey = crypto.randomBytes(16).toString('base64');
+
+  // Unauthorized upgrade
+  const unauthResp = await new Promise((resolve) => {
+    const s = net.connect(port, '127.0.0.1', () => {
+      s.write(
+        `GET /ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${wsKey}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+      );
+    });
+    let out = '';
+    s.on('data', (d) => {
+      out += d.toString();
+      s.destroy();
+      resolve(out);
+    });
+  });
+  assert.match(unauthResp, /^HTTP\/1\.1 401 /);
+
+  // Authorized upgrade via Sec-WebSocket-Protocol
+  const wsResult = await new Promise((resolve, reject) => {
+    const s = net.connect(port, '127.0.0.1', () => {
+      s.write(
+        `GET /ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${wsKey}\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: swarmz.bearer.${token}\r\n\r\n`,
+      );
+    });
+    let phase = 'handshake';
+    let acc = Buffer.alloc(0);
+    s.on('data', (chunk) => {
+      acc = Buffer.concat([acc, chunk]);
+      if (phase === 'handshake' && acc.includes('\r\n\r\n')) {
+        const hdrEnd = acc.indexOf('\r\n\r\n') + 4;
+        const hdr = acc.subarray(0, hdrEnd).toString('utf8');
+        if (!hdr.startsWith('HTTP/1.1 101 ')) return reject(new Error(hdr));
+        acc = acc.subarray(hdrEnd);
+        phase = 'open';
+        daemon.broadcastWsLog({ type: 'cli_log', line: 'hello-ws' });
+        // Send unsolicited masked text frame to trigger 1008 close
+        setTimeout(() => {
+          const msg = Buffer.from('bad');
+          const mask = Buffer.from([1, 2, 3, 4]);
+          const masked = Buffer.from(msg.map((b, i) => b ^ mask[i % 4]));
+          s.write(Buffer.concat([Buffer.from([0x81, 0x80 | msg.length]), mask, masked]));
+        }, 40);
+      } else if (phase === 'open' && acc.length >= 4) {
+        const str = acc.toString('utf8');
+        if (str.includes('hello-ws') && acc.includes(Buffer.from([0x88]))) {
+          s.destroy();
+          resolve({ gotLog: true, gotClose: true });
+        }
+      }
+    });
+    setTimeout(() => reject(new Error('WS timeout')), 2000);
+  });
+  assert.equal(wsResult.gotLog, true);
+  assert.equal(wsResult.gotClose, true);
+});
+
+// ---------------------------------------------------------------------------
+// P3-F02: Opt-In --remote-readonly LAN Viewer Mode (ADR-010 / Risk R11)
+// ---------------------------------------------------------------------------
+
+test('remote-readonly (ADR-010 / R11): refuses non-loopback --bind without --remote-readonly', (t) => {
+  const dir = makeTempDir(t);
+  assert.throws(() => createStudioServer({ repoRoot: dir, bind: '0.0.0.0', remoteReadonly: false }));
+  assert.throws(() => createStudioServer({ repoRoot: dir, bind: '192.168.1.50', remoteReadonly: false }));
+});
+
+test('remote-readonly (ADR-010 / R11): requires valid Bearer token on all GET routes and SSE stream (401)', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Remote RO GET test' });
+  const daemon = createStudioServer({ repoRoot: dir, bind: '127.0.0.1', port: 0, remoteReadonly: true });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  for (const route of ['/api/v1/snapshot', '/api/v1/events', '/api/v1/ui-state', '/api/v1/stream']) {
+    const res = await httpRequest(port, 'GET', route);
+    assert.equal(res.status, 401, `expected 401 without token on ${route}`);
+  }
+
+  const ok = await httpRequest(port, 'GET', '/api/v1/snapshot', { Authorization: `Bearer ${token}` });
+  assert.equal(ok.status, 200);
+  const snap = JSON.parse(ok.body);
+  assert.equal(snap.capabilities.read_only_remote, true);
+  assert.equal(snap.capabilities.steering_enabled, false);
+});
+
+test('remote-readonly (ADR-010 / R11): blocks POST/PUT/PATCH/DELETE with 403 even with valid Bearer token', async (t) => {
+  const dir = makeTempDir(t);
+  await initRun(dir, { title: 'Remote RO write block test' });
+  const daemon = createStudioServer({ repoRoot: dir, bind: '127.0.0.1', port: 0, remoteReadonly: true });
+  const { port, token } = await daemon.start();
+  t.after(() => daemon.close());
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    Origin: `http://127.0.0.1:${port}`,
+    'X-HTTP-Method-Override': 'GET',
+  };
+
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    for (const p of ['/api/v1/control', '/api/v1/ui-state', '/api/v1/unknown']) {
+      const res = await httpRequest(port, method, p, headers, { action: 'pause', idempotency_key: 'ro-test' });
+      assert.equal(res.status, 403, `expected 403 for ${method} ${p}`);
+      assert.equal(JSON.parse(res.body).code, 'remote_readonly');
+    }
+  }
+
+  const paths = getSwarmzPaths(dir);
+  assert.equal(fs.readFileSync(paths.control, 'utf8').trim(), '');
+});
+
+test('cli serve: refuses --bind 0.0.0.0 without --remote-readonly (exit 2)', async () => {
+  const code = await new Promise((resolve) => {
+    const child = spawn(process.execPath, [CLI_PATH, 'serve', '--bind', '0.0.0.0'], {
+      stdio: 'ignore',
+    });
+    child.once('close', resolve);
+  });
+  assert.equal(code, 2);
 });
