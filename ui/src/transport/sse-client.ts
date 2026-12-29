@@ -13,6 +13,46 @@ import type {
   ViewId,
 } from '../lib/types';
 
+export interface ControlRequest {
+  action:
+    | 'pause'
+    | 'resume'
+    | 'steer'
+    | 'approve'
+    | 'reject'
+    | 'redirect'
+    | 'raise_budget'
+    | 'kill'
+    | 'retry_from_checkpoint'
+    | 'requeue_orphan';
+  target?: { task_id?: string; agent?: string; gate_id?: string };
+  payload?: Record<string, unknown>;
+  expected_revision: number;
+  idempotency_key?: string;
+}
+
+export interface ControlResponse {
+  ok: boolean;
+  status: number;
+  cmd_id?: string | null;
+  deduplicated?: boolean;
+  revision?: number;
+  current_revision?: number;
+  conflict?: boolean;
+  code?: string;
+  message?: string;
+}
+
+export interface UiState {
+  schema_version?: string;
+  revision?: number;
+  active_view?: ViewId;
+  filters?: Record<string, unknown>;
+  inspector?: Record<string, unknown>;
+  drafts?: { steer_text_by_target?: Record<string, string> };
+  replay_prefs?: { speed?: number; pacing?: string };
+}
+
 export interface StudioTransport {
   start(): void;
   stop(): void;
@@ -22,8 +62,14 @@ export interface StudioTransport {
     opts?: { file?: string; offset?: number; limit?: number },
   ): Promise<DiffPage>;
   fetchFile(path: string, opts?: { offset?: number; limit?: number }): Promise<FilePage>;
+  sendControl(req: ControlRequest): Promise<ControlResponse>;
+  loadUiState(): Promise<UiState>;
+  saveUiState(patch: Partial<UiState>): Promise<void>;
+  refreshSnapshot(): Promise<void>;
+  setAuthToken(token: string): void;
+  hasAuthToken(): boolean;
   subscribe(listener: () => void): () => void;
-  getSnapshot(): StudioStoreState;
+  getSnapshot(): StudioStoreState & { needsAuth?: boolean };
 }
 
 export interface BudgetSummary {
@@ -37,6 +83,21 @@ export interface BudgetSummary {
   telemetryMode: 'tokens_and_cost' | 'tokens_only' | 'steps_only';
   level: 'normal' | 'warning' | 'danger';
   totalSteps: number;
+}
+
+function captureTokenFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash || '';
+  const match = hash.match(/(?:^#|&)token=([0-9a-fA-F]{16,128})(?:&|$)/);
+  if (!match || !match[1]) return null;
+  const tok = match[1];
+  try {
+    const cleanUrl = window.location.pathname + window.location.search;
+    window.history.replaceState(null, '', cleanUrl);
+  } catch {
+    // Ignore history restrictions
+  }
+  return tok;
 }
 
 function mergeEventsBySeq(existing: SwarmEvent[], incoming: SwarmEvent[]): SwarmEvent[] {
@@ -122,7 +183,7 @@ export function deriveStateAtSeq(
         }
         break;
       case 'tool_step':
-        if (task && (task.status === 'claimed' || task.status === 'pending' || task.status === 'ready')) {
+        if (task && ['claimed', 'pending', 'ready'].includes(task.status)) {
           task.status = 'running';
         }
         if (agent) {
@@ -133,9 +194,7 @@ export function deriveStateAtSeq(
         }
         break;
       case 'board_post':
-        if (ev.data?.kind === 'artifact_handoff' && task) {
-          task.status = 'verifying';
-        }
+        if (ev.data?.kind === 'artifact_handoff' && task) task.status = 'verifying';
         if (agent) {
           const text = typeof ev.data?.text === 'string' ? ev.data.text : 'Posted update';
           agent.activity = { label: text.slice(0, 80), started_at: ev.ts, is_active_step: false };
@@ -143,9 +202,7 @@ export function deriveStateAtSeq(
         break;
       case 'verification_result': {
         const nextStatus = typeof ev.data?.next_status === 'string' ? ev.data.next_status : null;
-        if (task && nextStatus) {
-          task.status = nextStatus as Task['status'];
-        }
+        if (task && nextStatus) task.status = nextStatus as Task['status'];
         if (task && task.verification) {
           if (typeof ev.data?.exit_code === 'number') {
             task.verification = { ...task.verification, last_exit_code: ev.data.exit_code };
@@ -167,10 +224,14 @@ export function deriveStateAtSeq(
         }
         break;
       case 'stall_alert':
-        if (task) task.status = 'stalled';
+        if (task) task.status = ev.data?.state === 'orphaned' ? 'orphaned' : 'stalled';
         if (agent) {
-          agent.status = 'stalled';
-          agent.activity = { label: 'Stall alert', started_at: ev.ts, is_active_step: false };
+          agent.status = ev.data?.state === 'orphaned' ? 'orphaned' : 'stalled';
+          agent.activity = {
+            label: ev.data?.state === 'orphaned' ? 'Orphaned' : 'Stall alert',
+            started_at: ev.ts,
+            is_active_step: false,
+          };
         }
         break;
       case 'task_done':
@@ -231,21 +292,26 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
   ensureSeqLoaded(seq: number): Promise<boolean>;
 } {
   const listeners = new Set<() => void>();
+  let authToken: string | null = captureTokenFromHash();
   let eventSource: EventSource | null = null;
+  let streamAbort: AbortController | null = null;
   let reconnectTimer: number | null = null;
+  let uiSaveTimer: number | null = null;
+  let pendingUiPatch: Partial<UiState> = {};
   let retryAttempt = 0;
   let stopped = true;
 
-  let state: StudioStoreState = {
+  let state: StudioStoreState & { needsAuth?: boolean } = {
     connection: 'connecting',
     errorMessage: null,
+    needsAuth: false,
     capabilities: {
       steering_enabled: false,
       read_only_remote: false,
       ui_state_writable: false,
       ws_logs_enabled: false,
     },
-    mode: 'readonly_local',
+    mode: 'local',
     manifest: null,
     baseTasks: [],
     baseAgents: [],
@@ -260,25 +326,35 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
   };
 
   function emit() {
-    for (const listener of listeners) {
-      listener();
-    }
+    for (const listener of listeners) listener();
   }
 
-  function update(patch: Partial<StudioStoreState>) {
+  function update(patch: Partial<StudioStoreState & { needsAuth?: boolean }>) {
     state = { ...state, ...patch };
     emit();
   }
 
+  function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+    if (authToken) return { ...extra, Authorization: `Bearer ${authToken}` };
+    return { ...extra };
+  }
+
   async function loadSnapshot(): Promise<void> {
     try {
-      const res = await fetch(`${baseUrl}/api/v1/snapshot`, { cache: 'no-store' });
+      const res = await fetch(`${baseUrl}/api/v1/snapshot`, {
+        cache: 'no-store',
+        headers: authHeaders(),
+      });
+      if (res.status === 401) {
+        update({ connection: 'error', needsAuth: true, errorMessage: 'Authentication required' });
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const snap: StudioSnapshot = await res.json();
-      const connection: ConnectionState =
-        snap.parse_warnings.length > 0 ? 'degraded' : 'live';
+      const connection: ConnectionState = snap.parse_warnings.length > 0 ? 'degraded' : 'live';
       update({
         connection,
+        needsAuth: false,
         errorMessage: null,
         capabilities: snap.capabilities,
         mode: snap.mode,
@@ -298,34 +374,10 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
     }
   }
 
-  function scheduleReconnect() {
-    if (stopped || reconnectTimer !== null) return;
-    const base = Math.min(15000, 500 * Math.pow(2, retryAttempt));
-    const jitter = base * (0.8 + Math.random() * 0.4);
-    retryAttempt = Math.min(retryAttempt + 1, 6);
-    reconnectTimer = window.setTimeout(() => {
-      reconnectTimer = null;
-      connectStream();
-    }, jitter);
-  }
-
-  function connectStream() {
-    if (stopped) return;
-    eventSource?.close();
-    const lastSeq = state.seqWindow.max_seq || 0;
-    const es = new EventSource(`${baseUrl}/api/v1/stream?lastEventId=${lastSeq}`);
-    eventSource = es;
-
-    es.onopen = () => {
-      retryAttempt = 0;
-      const connection: ConnectionState =
-        state.parseWarnings.length > 0 ? 'degraded' : 'live';
-      update({ connection, errorMessage: null });
-    };
-
-    es.addEventListener('delta', (ev) => {
-      try {
-        const payload = JSON.parse((ev as MessageEvent).data);
+  function handleSseEvent(eventName: string, rawData: string) {
+    try {
+      const payload = JSON.parse(rawData);
+      if (eventName === 'delta') {
         const incoming: SwarmEvent[] = Array.isArray(payload.events) ? payload.events : [];
         const merged = mergeEventsBySeq(state.events, incoming);
         const minSeq = merged[0]?.seq ?? 0;
@@ -336,21 +388,10 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
         );
         update({
           events: merged,
-          seqWindow: {
-            min_seq: minSeq,
-            max_seq: maxSeq,
-            has_more: state.seqWindow.has_more,
-          },
+          seqWindow: { min_seq: minSeq, max_seq: maxSeq, has_more: state.seqWindow.has_more },
           connection: state.parseWarnings.length > 0 ? 'degraded' : 'live',
         });
-      } catch {
-        // Ignore malformed frame
-      }
-    });
-
-    es.addEventListener('state', (ev) => {
-      try {
-        const payload = JSON.parse((ev as MessageEvent).data);
+      } else if (eventName === 'state') {
         const warnings = Array.isArray(payload.parse_warnings)
           ? payload.parse_warnings
           : state.parseWarnings;
@@ -362,28 +403,105 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
           narrator: payload.narrator !== undefined ? payload.narrator : state.narrator,
           connection: warnings.length > 0 ? 'degraded' : 'live',
         });
-      } catch {
-        // Ignore
+      } else if (eventName === 'warning') {
+        update({ parseWarnings: [...state.parseWarnings.slice(-49), payload], connection: 'degraded' });
+      } else if (eventName === 'reset') {
+        update({ events: [], seqWindow: { min_seq: 0, max_seq: 0, has_more: false }, replayCursor: null });
+        loadSnapshot();
+      } else if (eventName === 'hello' && payload.capabilities) {
+        update({ capabilities: payload.capabilities });
       }
-    });
+    } catch {
+      // Ignore malformed SSE frame
+    }
+  }
 
-    es.addEventListener('warning', (ev) => {
-      try {
-        const w = JSON.parse((ev as MessageEvent).data);
-        update({
-          parseWarnings: [...state.parseWarnings.slice(-49), w],
-          connection: 'degraded',
-        });
-      } catch {
-        // Ignore
+  function scheduleReconnect() {
+    if (stopped || reconnectTimer !== null || state.needsAuth) return;
+    const base = Math.min(15000, 500 * Math.pow(2, retryAttempt));
+    const jitter = base * (0.8 + Math.random() * 0.4);
+    retryAttempt = Math.min(retryAttempt + 1, 6);
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      connectStream();
+    }, jitter);
+  }
+
+  async function connectFetchStream(lastSeq: number) {
+    streamAbort?.abort();
+    const ac = new AbortController();
+    streamAbort = ac;
+
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/stream?lastEventId=${lastSeq}`, {
+        headers: authHeaders({ Accept: 'text/event-stream', 'Last-Event-ID': String(lastSeq) }),
+        signal: ac.signal,
+        cache: 'no-store',
+      });
+      if (res.status === 401) {
+        update({ connection: 'error', needsAuth: true });
+        return;
       }
-    });
+      if (!res.ok || !res.body) throw new Error(`SSE HTTP ${res.status}`);
+      retryAttempt = 0;
+      update({ connection: state.parseWarnings.length > 0 ? 'degraded' : 'live', needsAuth: false });
 
-    es.addEventListener('reset', async () => {
-      update({ events: [], seqWindow: { min_seq: 0, max_seq: 0, has_more: false }, replayCursor: null });
-      await loadSnapshot();
-    });
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
 
+      while (!stopped && !ac.signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let sep = buf.indexOf('\n\n');
+        while (sep !== -1) {
+          const block = buf.slice(0, sep);
+          buf = buf.slice(sep + 2);
+          let evName = 'message';
+          const dataLines: string[] = [];
+          for (const line of block.split('\n')) {
+            if (line.startsWith('event:')) evName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+          }
+          if (dataLines.length > 0) handleSseEvent(evName, dataLines.join('\n'));
+          sep = buf.indexOf('\n\n');
+        }
+      }
+      if (!stopped && !ac.signal.aborted) {
+        update({ connection: 'reconnecting' });
+        scheduleReconnect();
+      }
+    } catch {
+      if (!stopped && !ac.signal.aborted) {
+        update({ connection: 'reconnecting' });
+        scheduleReconnect();
+      }
+    }
+  }
+
+  function connectStream() {
+    if (stopped || state.needsAuth) return;
+    const lastSeq = state.seqWindow.max_seq || 0;
+
+    if (authToken) {
+      eventSource?.close();
+      eventSource = null;
+      connectFetchStream(lastSeq);
+      return;
+    }
+
+    eventSource?.close();
+    const es = new EventSource(`${baseUrl}/api/v1/stream?lastEventId=${lastSeq}`);
+    eventSource = es;
+
+    es.onopen = () => {
+      retryAttempt = 0;
+      update({ connection: state.parseWarnings.length > 0 ? 'degraded' : 'live' });
+    };
+    for (const evName of ['delta', 'state', 'warning', 'reset', 'hello']) {
+      es.addEventListener(evName, (ev) => handleSseEvent(evName, (ev as MessageEvent).data));
+    }
     es.onerror = () => {
       es.close();
       eventSource = null;
@@ -399,7 +517,7 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
     try {
       const res = await fetch(
         `${baseUrl}/api/v1/events?beforeSeq=${encodeURIComponent(beforeSeq)}&limit=${encodeURIComponent(limit)}`,
-        { cache: 'no-store' },
+        { cache: 'no-store', headers: authHeaders() },
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: EventsResponse = await res.json();
@@ -437,7 +555,7 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
       if (!stopped) return;
       stopped = false;
       loadSnapshot().then(() => {
-        if (!stopped) connectStream();
+        if (!stopped && !state.needsAuth) connectStream();
       });
     },
     stop() {
@@ -446,8 +564,14 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
+      if (uiSaveTimer !== null) {
+        clearTimeout(uiSaveTimer);
+        uiSaveTimer = null;
+      }
       eventSource?.close();
       eventSource = null;
+      streamAbort?.abort();
+      streamAbort = null;
     },
     fetchOlderEvents,
     async fetchDiff(taskId, opts = {}) {
@@ -455,7 +579,10 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
       if (opts.file) qs.set('file', opts.file);
       if (opts.offset !== undefined) qs.set('offset', String(opts.offset));
       if (opts.limit !== undefined) qs.set('limit', String(opts.limit));
-      const res = await fetch(`${baseUrl}/api/v1/diff?${qs.toString()}`, { cache: 'no-store' });
+      const res = await fetch(`${baseUrl}/api/v1/diff?${qs.toString()}`, {
+        cache: 'no-store',
+        headers: authHeaders(),
+      });
       if (!res.ok) throw new Error(`Diff HTTP ${res.status}`);
       return res.json();
     },
@@ -463,9 +590,87 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
       const qs = new URLSearchParams({ path: filePath });
       if (opts.offset !== undefined) qs.set('offset', String(opts.offset));
       if (opts.limit !== undefined) qs.set('limit', String(opts.limit));
-      const res = await fetch(`${baseUrl}/api/v1/file?${qs.toString()}`, { cache: 'no-store' });
+      const res = await fetch(`${baseUrl}/api/v1/file?${qs.toString()}`, {
+        cache: 'no-store',
+        headers: authHeaders(),
+      });
       if (!res.ok) throw new Error(`File HTTP ${res.status}`);
       return res.json();
+    },
+    async sendControl(req) {
+      const idemKey =
+        req.idempotency_key ??
+        `ui-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Date.now()}`;
+      const res = await fetch(`${baseUrl}/api/v1/control`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ ...req, idempotency_key: idemKey }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        await loadSnapshot();
+        return {
+          ok: false,
+          status: 409,
+          conflict: true,
+          current_revision: json.current_revision,
+          code: json.code,
+          message: json.message ?? 'Revision conflict',
+        };
+      }
+      if (!res.ok) {
+        return {
+          ok: false,
+          status: res.status,
+          code: json.code,
+          message: json.message ?? `HTTP ${res.status}`,
+        };
+      }
+      return {
+        ok: true,
+        status: res.status,
+        cmd_id: json.cmd_id,
+        deduplicated: Boolean(json.deduplicated),
+        revision: json.revision,
+      };
+    },
+    async loadUiState() {
+      const res = await fetch(`${baseUrl}/api/v1/ui-state`, {
+        cache: 'no-store',
+        headers: authHeaders(),
+      });
+      if (!res.ok) return {};
+      return res.json();
+    },
+    async saveUiState(patch) {
+      if (!state.capabilities.ui_state_writable || state.capabilities.read_only_remote) return;
+      pendingUiPatch = { ...pendingUiPatch, ...patch };
+      if (uiSaveTimer !== null) clearTimeout(uiSaveTimer);
+      uiSaveTimer = window.setTimeout(async () => {
+        uiSaveTimer = null;
+        const body = pendingUiPatch;
+        pendingUiPatch = {};
+        try {
+          await fetch(`${baseUrl}/api/v1/ui-state`, {
+            method: 'PUT',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(body),
+          });
+        } catch {
+          // Best effort
+        }
+      }, 250);
+    },
+    refreshSnapshot: loadSnapshot,
+    setAuthToken(token) {
+      authToken = token.trim() || null;
+      update({ needsAuth: false });
+      loadSnapshot().then(() => {
+        if (!stopped && !state.needsAuth) connectStream();
+      });
+    },
+    hasAuthToken() {
+      return Boolean(authToken);
     },
     subscribe(listener) {
       listeners.add(listener);

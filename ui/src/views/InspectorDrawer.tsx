@@ -11,11 +11,18 @@ export interface InspectorDrawerProps {
   minSeq: number;
   hasMoreEvents: boolean;
   isReplayMode: boolean;
+  readOnlyRemote?: boolean;
+  revision?: number;
   transport: StudioTransport;
   onClose: () => void;
   onJumpToSeq: (seq: number) => void;
   onEnsureSeqLoaded: (seq: number) => Promise<boolean>;
   actionBarSlot?: React.ReactNode;
+}
+
+function shellQuoteSafe(raw: string): string {
+  if (/^[A-Za-z0-9._:-]+$/.test(raw)) return raw;
+  return `'${raw.replace(/'/g, `'\\''`)}'`;
 }
 
 export function InspectorDrawer({
@@ -24,6 +31,9 @@ export function InspectorDrawer({
   agents,
   events,
   hasMoreEvents,
+  isReplayMode,
+  readOnlyRemote = false,
+  revision = 0,
   transport,
   onClose,
   onJumpToSeq,
@@ -39,6 +49,7 @@ export function InspectorDrawer({
   );
   const [seqNotice, setSeqNotice] = useState<string | null>(null);
   const [highlightedSeq, setHighlightedSeq] = useState<number | null>(null);
+  const [copiedToast, setCopiedToast] = useState(false);
   const rowRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   const resolved = useMemo(() => {
@@ -70,7 +81,6 @@ export function InspectorDrawer({
     return events;
   }, [target, events]);
 
-  // Lazy load diff when Diff or Checks tab is opened for a task
   useEffect(() => {
     if (!resolved.task || (tab !== 'diff' && tab !== 'checks')) return;
     if (diffPage && diffPage.task_id === resolved.task.id) return;
@@ -83,13 +93,11 @@ export function InspectorDrawer({
       .finally(() => setDiffLoading(false));
   }, [resolved.task, tab, diffPage, transport]);
 
-  // Reset diff when switching to a different task
   useEffect(() => {
     setDiffPage(null);
     setDiffError(null);
   }, [resolved.task?.id]);
 
-  // Auto-page older history when jumping to a #seq
   useEffect(() => {
     const seq = target?.highlightSeq;
     if (!seq) return;
@@ -125,6 +133,26 @@ export function InspectorDrawer({
   const agent = resolved.agent;
   const outOfLease = diffPage?.out_of_lease ?? [];
 
+  const attachCmd = agent?.handle?.tmux_session
+    ? `tmux attach-session -t ${shellQuoteSafe(agent.handle.tmux_session)}`
+    : agent
+      ? `node scripts/swarmz.mjs attach --agent ${shellQuoteSafe(agent.name)}`
+      : null;
+
+  const isOrphaned = agent?.status === 'orphaned' || task?.status === 'orphaned';
+  const dirty = agent?.isolation?.dirty_files;
+
+  const handleCopyAttach = async () => {
+    if (!attachCmd) return;
+    try {
+      await navigator.clipboard.writeText(attachCmd);
+      setCopiedToast(true);
+      setTimeout(() => setCopiedToast(false), 1800);
+    } catch {
+      // Fallback selectable <input> already visible
+    }
+  };
+
   return (
     <aside className="sw-drawer" aria-label="Inspector Drawer">
       <div
@@ -151,6 +179,53 @@ export function InspectorDrawer({
         {outOfLease.length > 0 && (
           <div className="sw-pill sw-pill-warning" style={{ whiteSpace: 'normal' }}>
             out_of_lease: {outOfLease.join(', ')}
+          </div>
+        )}
+
+        {isOrphaned && (
+          <div
+            style={{
+              padding: 6,
+              border: '1px solid var(--sw-danger)',
+              background: 'rgba(255, 42, 109, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              fontSize: 11,
+            }}
+          >
+            <span>
+              Orphaned{dirty ? ` (+${dirty.added} ~${dirty.modified} -${dirty.deleted})` : ''}
+            </span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                className="sw-btn"
+                disabled={isReplayMode || readOnlyRemote}
+                onClick={() =>
+                  transport.sendControl({
+                    action: 'requeue_orphan',
+                    target: { task_id: task?.id, agent: agent?.name },
+                    expected_revision: revision,
+                  })
+                }
+              >
+                Requeue
+              </button>
+              <button
+                className="sw-btn sw-pill-danger"
+                disabled={isReplayMode || readOnlyRemote}
+                onClick={() =>
+                  transport.sendControl({
+                    action: 'kill',
+                    target: { task_id: task?.id, agent: agent?.name },
+                    expected_revision: revision,
+                  })
+                }
+              >
+                Kill
+              </button>
+            </div>
           </div>
         )}
 
@@ -288,15 +363,45 @@ export function InspectorDrawer({
         )}
       </div>
 
+      {/* Footer: Open in tmux / attach escape hatch (no embedded PTY input, ADR-004) */}
       <div
         style={{
           padding: '8px 12px',
           borderTop: '1px solid var(--sw-border)',
           fontSize: 11,
-          color: 'var(--sw-muted-fg)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
         }}
       >
-        {actionBarSlot ?? 'Read-only Studio (Phase 2) — steering controls arrive in Phase 3'}
+        {attachCmd ? (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <input
+              type="text"
+              readOnly
+              value={attachCmd}
+              aria-label="Open in tmux attach command"
+              onFocus={(e) => e.currentTarget.select()}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                background: 'var(--sw-bg)',
+                color: 'var(--sw-code-fg)',
+                border: '1px solid var(--sw-border)',
+                padding: '3px 6px',
+                fontFamily: 'var(--sw-font-mono)',
+                fontSize: 11,
+              }}
+            />
+            <button className="sw-btn" onClick={handleCopyAttach}>
+              {copiedToast ? 'Copied' : agent?.handle?.tmux_session ? 'Open in tmux' : 'Copy attach'}
+            </button>
+          </div>
+        ) : (
+          <span style={{ color: 'var(--sw-muted-fg)' }}>
+            {actionBarSlot ?? 'Select an agent to copy its attach command.'}
+          </span>
+        )}
       </div>
     </aside>
   );

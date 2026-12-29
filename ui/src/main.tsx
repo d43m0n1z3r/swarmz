@@ -14,6 +14,7 @@ import { KanbanDiffView } from './views/KanbanDiffView';
 import { InspectorDrawer } from './views/InspectorDrawer';
 import { GraphView } from './views/GraphView';
 import { ReplayBanner } from './views/ReplayControls';
+import { SteeringBar } from './views/SteeringBar';
 
 const VIEW_TABS: Array<{ id: ViewId; key: string; label: string }> = [
   { id: 'stage', key: '1', label: '1 Stage' },
@@ -70,6 +71,8 @@ function StudioApp() {
   const [store, setStore] = useState(() => transport.getSnapshot());
   const [scheme, setScheme] = useState<'light' | 'dark'>(() => syncScheme());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getThemeMode());
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [tokenInput, setTokenInput] = useState('');
   const captureHandleRef = useRef<FrameCaptureHandle | null>(null);
 
   useEffect(() => {
@@ -83,7 +86,19 @@ function StudioApp() {
     };
   }, []);
 
-  // Keyboard shortcuts: 1-4 view switch, Esc closes Inspector
+  // Load persisted steering drafts once connected
+  useEffect(() => {
+    if (store.connection !== 'live' || store.needsAuth) return;
+    transport
+      .loadUiState()
+      .then((ui) => {
+        if (ui?.drafts?.steer_text_by_target) {
+          setDrafts(ui.drafts.steer_text_by_target);
+        }
+      })
+      .catch(() => {});
+  }, [store.connection, store.needsAuth]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -121,6 +136,32 @@ function StudioApp() {
     [store.manifest, store.baseTasks, store.baseAgents, store.events, store.replayCursor],
   );
 
+  const selectedTarget = store.inspectorTarget;
+  const selectedTask = useMemo(() => {
+    if (!selectedTarget) return null;
+    if (selectedTarget.kind === 'task' || selectedTarget.kind === 'gate') {
+      return derived.activeTasks.find((t) => t.id === selectedTarget.id) ?? null;
+    }
+    if (selectedTarget.kind === 'agent') {
+      const ag = derived.activeAgents.find((a) => a.name === selectedTarget.id);
+      return ag?.current_task_id
+        ? derived.activeTasks.find((t) => t.id === ag.current_task_id) ?? null
+        : null;
+    }
+    return null;
+  }, [selectedTarget, derived.activeTasks, derived.activeAgents]);
+
+  const selectedAgent = useMemo(() => {
+    if (!selectedTarget) return null;
+    if (selectedTarget.kind === 'agent') {
+      return derived.activeAgents.find((a) => a.name === selectedTarget.id) ?? null;
+    }
+    if (selectedTask?.owner) {
+      return derived.activeAgents.find((a) => a.name === selectedTask.owner) ?? null;
+    }
+    return null;
+  }, [selectedTarget, selectedTask, derived.activeAgents]);
+
   const counts = useMemo(() => {
     const tasks = derived.activeTasks;
     return {
@@ -138,6 +179,14 @@ function StudioApp() {
   );
 
   const isReplayMode = store.replayCursor !== null;
+  const readOnlyRemote = Boolean(store.capabilities.read_only_remote);
+  const targetKey = selectedTask?.id ?? selectedAgent?.name ?? 'global';
+
+  const handleDraftChange = (key: string, text: string) => {
+    const next = { ...drafts, [key]: text };
+    setDrafts(next);
+    transport.saveUiState({ drafts: { steer_text_by_target: next } });
+  };
 
   const handleJumpToSeq = (seq: number) => {
     transport.selectInspector({
@@ -187,6 +236,9 @@ function StudioApp() {
           </div>
 
           <div className="sw-metrics-row">
+            {readOnlyRemote && (
+              <span className="sw-pill sw-pill-warning">Read-Only Remote View</span>
+            )}
             <span className="sw-pill">Active {counts.active}</span>
             <span className="sw-pill">Waiting {counts.waiting}</span>
             <span className="sw-pill">Blocked {counts.blocked}</span>
@@ -235,20 +287,41 @@ function StudioApp() {
             ))}
           </nav>
 
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <select
-              className="sw-btn"
-              aria-label="Theme mode"
-              value={themeMode}
-              onChange={(e) => handleThemeChange(e.target.value as ThemeMode)}
-            >
-              <option value="daemon-arcade">Daemon Arcade</option>
-              <option value="host-adaptive">Host Adaptive</option>
-              <option value="minimal-stealth">Minimal Stealth</option>
-            </select>
-          </div>
+          <select
+            className="sw-btn"
+            aria-label="Theme mode"
+            value={themeMode}
+            onChange={(e) => handleThemeChange(e.target.value as ThemeMode)}
+          >
+            <option value="daemon-arcade">Daemon Arcade</option>
+            <option value="host-adaptive">Host Adaptive</option>
+            <option value="minimal-stealth">Minimal Stealth</option>
+          </select>
         </div>
       </header>
+
+      {store.needsAuth && (
+        <div className="sw-card" style={{ margin: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <strong>Session token required</strong>
+          <input
+            type="password"
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            placeholder="Paste 64-hex daemon token"
+            style={{
+              flex: '1 1 260px',
+              background: 'var(--sw-bg)',
+              color: 'var(--sw-fg)',
+              border: '1px solid var(--sw-border)',
+              padding: '4px 8px',
+              font: 'inherit',
+            }}
+          />
+          <button className="sw-btn sw-btn-active" onClick={() => transport.setAuthToken(tokenInput)}>
+            Connect
+          </button>
+        </div>
+      )}
 
       {isReplayMode && store.replayCursor !== null && (
         <ReplayBanner
@@ -316,12 +389,29 @@ function StudioApp() {
           minSeq={store.seqWindow.min_seq}
           hasMoreEvents={store.seqWindow.has_more}
           isReplayMode={isReplayMode}
+          readOnlyRemote={readOnlyRemote}
+          revision={store.manifest?.revision ?? 0}
           transport={transport}
           onClose={() => transport.selectInspector(null)}
           onJumpToSeq={handleJumpToSeq}
           onEnsureSeqLoaded={(seq) => transport.ensureSeqLoaded(seq)}
         />
       </div>
+
+      {/* Trusted Steering Bar mounted strictly in top-level chrome (never inside Narrator iframe) */}
+      <SteeringBar
+        mode={isReplayMode ? 'replay' : 'live'}
+        replaySeq={store.replayCursor}
+        latestSeq={store.seqWindow.max_seq}
+        readOnlyRemote={readOnlyRemote}
+        revision={store.manifest?.revision ?? 0}
+        selectedTask={selectedTask}
+        selectedAgent={selectedAgent}
+        draftText={drafts[targetKey] ?? ''}
+        onDraftChange={handleDraftChange}
+        onSendControl={(cmd) => transport.sendControl(cmd)}
+        onJumpToLive={() => transport.setReplayCursor(null)}
+      />
     </div>
   );
 }
