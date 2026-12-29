@@ -1,7 +1,7 @@
 # STATE.md — Canonical Project State (`swarmz`)
 
-> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `43baab9`
-> **Active Stage:** Planning, Governance & Second Brain Complete → **Ready for Phase 1 Wave A (`P1-F01`)**
+> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `8703893`
+> **Active Stage:** Phases 1 & 2 Complete & Verified (`47/47` tests, UI built) → **Ready for Phase 3 Wave 1 (`P3-F01`, `P3-F04`, `P3-F06`)**
 
 ---
 
@@ -18,10 +18,10 @@
 | **Visual Identity & Assets** | [`assets/banner.svg`](assets/banner.svg), [`dev-plan/assets/swarmz-studio-ui-mockup.png`](dev-plan/assets/swarmz-studio-ui-mockup.png) | **verified** | Full Daemon Arcade Cabinet + Linux Ops Arcade Bunker (`ADR-011`). |
 | **Root Documentation & Rules** | [`README.md`](README.md), [`AGENTS.md`](AGENTS.md), [`.gitignore`](.gitignore) | **verified** | Command vocabulary (`bookkeeping`, `commit`, `push`, `release`) + manual Graphify rules. |
 | **Second Brain (`graphify-out/`)** | [`graphify-out/graph.json`](graphify-out/graph.json), [`graphify-out/GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md), [`graphify-out/graph.html`](graphify-out/graph.html), [`scripts/render-second-brain.mjs`](scripts/render-second-brain.mjs) | **verified** | Custom offline Pixel-Cyber-Harness UI; refreshed during `bookkeeping`. |
-| **Phase 1: Core & 4-CLI Runner** | `P1-F01`–`P1-F06` | **not done** | Queued next: Wave A (`P1-F01`). |
-| **Phase 2: 4-View Live Studio** | `P2-F01`–`P2-F06` | **not done** | Depends on Phase 1 contracts. |
-| **Phase 3: Steering & Guardrails** | `P3-F01`–`P3-F06` | **not done** | Depends on Phase 2 shell & daemon. |
-| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` | **not done** | Secondary integration after CLI-first core. |
+| **Phase 1: Core & 4-CLI Runner** | `P1-F01`–`P1-F06` ([`package.json`](package.json), [`skills/swarmz/SKILL.md`](skills/swarmz/SKILL.md), `scripts/lib/`, [`scripts/swarmz.mjs`](scripts/swarmz.mjs), `tests/`) | **verified** | Zero-dep ESM core (`"dependencies": {}`); `SKILL.md` is `78` lines; `state-store`, `dag-and-leases`, and `cli-drivers` suites pass (`EV-004`). |
+| **Phase 2: 4-View Live Studio** | `P2-F01`–`P2-F06` ([`daemon/server.mjs`](daemon/server.mjs), [`ui/`](ui/), [`tests/daemon-api.test.mjs`](tests/daemon-api.test.mjs)) | **verified** | Loopback read-only SSE daemon (`405` on writes, DNS-rebinding & traversal guards); React/TS/Vite 4-view UI builds cleanly (`0.86 kB` `index.html`, `EV-004`). |
+| **Phase 3: Steering & Guardrails** | `P3-F01`–`P3-F06` | **not done** | Queued next: Wave 1 (`P3-F01`, `P3-F04`, `P3-F06`). |
+| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` | **not done** | Secondary integration after CLI-first core & Phase 3. |
 
 ---
 

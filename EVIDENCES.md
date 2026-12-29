@@ -32,3 +32,19 @@
   - Relative links check (`README.md`, `AGENTS.md`, `STATE.md`, `HANDOFFS.md`, `CHANGELOG.md`, `EVIDENCES.md`): **PASS**.
   - Placeholder check (`TODO`/`TBD`/`FIXME` across root, `docs/`, `dev-plan/`): **PASS (0 hits)**.
   - Live CLI check: `graphify query "bookkeeping"` returned `41` connected nodes starting at `bookkeeping Command` (`Trackers & Governance`).
+
+## `EV-004` — Phases 1–2 Implementation Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `8703893` (`main`) — Phases 1–2 working-tree verification prior to batch commit
+- **Checks Run & Observed Results:**
+  - `npm test` (`node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs tests/daemon-api.test.mjs`):
+    - **`tests 47` · `suites 0` · `pass 47` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 5039.684792`** (`exit 0`)
+    - Covered 4-CLI stream parsing (`claude`, `codex`, `gemini`, `opencode`), `cli-worktree` runner + `tmux` fallback, end-to-end `swarmz` CLI smoke (`741.67 ms`), loopback daemon SSE/resume/reset/security/paging/narrator/`SIGTERM` shutdown, DAG validation/waves/topologies/fault domains, lease overlap/worktree lifecycle, writer lock recovery, CAS, `idempotency_key`, `cache_read_tokens`, and 20-process concurrent claim/emit stress test (`426.59 ms`).
+  - `npm --prefix ui run typecheck` (`tsc --noEmit`): passed (`exit 0`, zero errors).
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `vite v6.4.6`, `38 modules transformed`, built in **`1.02s`**):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`859` bytes on disk, `gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-DOtd3UEM.css`: **`9.56 kB`** (`9561` bytes on disk, `gzip: 2.69 kB`)
+    - `ui/dist/web/assets/index-D0QW-Hx0.js`: **`298.18 kB`** (`298180` bytes on disk, `gzip: 92.67 kB`)
+  - `wc -l skills/swarmz/SKILL.md`: **`78` lines** (`< 200` limit).
+  - Root `package.json` dependency audit: `"dependencies": {}` confirmed (`"version": "0.1.0"`, `"engines": { "node": ">=20.0.0" }`, `"type": "module"`).

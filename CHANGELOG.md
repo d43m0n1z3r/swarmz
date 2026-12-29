@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 1 — Core Skill Pack & 4-CLI Runner (`P1-F01`–`P1-F06`):**
+  - Root `package.json` (`swarmz@0.1.0`, Node `>=20.0.0`, ESM, zero runtime `"dependencies": {}`, `swarmz` bin and library exports).
+  - Progressive-disclosure skill pack: `skills/swarmz/SKILL.md` (`78` lines), 5 lazy `skills/swarmz/references/*.md` guides (`adapters`, `roles`, `state-contract`, `topologies`, `verification-and-safety`), and 2 validated DAG fixtures (`skills/swarmz/examples/{spec-verifier,supervisor-fanout}.json`).
+  - Core ESM libraries: `scripts/lib/state-store.mjs` (writer lock with stale recovery, atomic writes, CAS, `idempotency_key`, `cache_read_tokens` accounting), `scripts/lib/dag.mjs` (5 topologies, wave scheduler, fault-domain isolation, dual-gate state machine), `scripts/lib/leases.mjs`, and `scripts/lib/worktree.mjs`.
+  - Cross-harness runner & 4 CLI drivers: `scripts/lib/adapters/{base,cli-worktree}.mjs` and `scripts/lib/adapters/drivers/{claude,codex,gemini,opencode}.mjs` with `tmux` attach metadata and `steps_only` fallback.
+  - Unified CLI `scripts/swarmz.mjs` and automated test suites (`tests/state-store.test.mjs`, `tests/dag-and-leases.test.mjs`, `tests/cli-drivers.test.mjs`, including 20-process concurrent stress test).
+- **Phase 2 — Loopback Read-Only Daemon & 4-View Live Studio (`P2-F01`–`P2-F06`):**
+  - `daemon/server.mjs` loopback (`127.0.0.1`) HTTP/SSE daemon with DNS-rebinding `Host` guard, `Last-Event-ID` resume, truncation reset, malformed-JSONL resilience, traversal/symlink-escape protection, paged `/api/v1/file` and `/api/v1/diff`, narrator asset routes (`<= 64 KiB`), and `405` on mutating methods.
+  - `ui/` React + TypeScript + Vite 4-view Swarmz Live Studio (`OverviewStage.tsx` + `narrator-host.ts`, `LivingWorkspace.tsx`, `KanbanDiffView.tsx` + `InspectorDrawer.tsx`, `GraphView.tsx` + `ReplayControls.tsx` + `gif.ts`), SSE transport (`ui/src/transport/sse-client.ts`), and theme/token engine (`ui/src/lib/theme.ts`, `ui/src/styles/tokens.css`).
+  - `tests/daemon-api.test.mjs` covering loopback bind, SSE streaming/resume, safety guards, paging, narrator bounds, and `swarmz serve --port 0` shutdown.
 - **Research & Strategy Suite (`docs/`):**
   - `docs/01-opensource-swarm-research.md` — Verified survey of 20 OSS swarm skills, orchestrators, and frameworks.
   - `docs/02-interactive-ui-research.md` — Audit of Antigravity `swarm_board` sidecar, OSS multi-agent UIs, Hybrid delivery analysis, and 8 UX principles.
