@@ -4,7 +4,7 @@
 
 <br />
 
-<img src="https://img.shields.io/badge/STATUS-PHASES_1--2_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: Phases 1-2 Verified" />
+<img src="https://img.shields.io/badge/STATUS-PHASES_1--3_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: Phases 1-3 Verified" />
 <img src="https://img.shields.io/badge/CLI--FIRST-CLAUDE_%C2%B7_CODEX_%C2%B7_GEMINI_%C2%B7_OPENCODE-00E5FF?style=for-the-badge&logoColor=060912" alt="CLI-First: Claude, Codex, Gemini, OpenCode" />
 <img src="https://img.shields.io/badge/NODE-%3E%3D20_ESM-39FF88?style=for-the-badge&logo=nodedotjs&logoColor=060912" alt="Node >= 20 ESM" />
 <img src="https://img.shields.io/badge/PLAN-24_FEATURES_%C2%B7_11_ADRS-FF2A6D?style=for-the-badge" alt="24 Features, 11 ADRs" />
@@ -131,16 +131,18 @@ flowchart TB
 | **[`dev-plan/phase-3-steering-and-guardrails.md`](./dev-plan/phase-3-steering-and-guardrails.md)** | Auth/CSRF/CAS control API, `--remote-readonly` LAN mode, Steering Bar, stall/budget/repair guardrails, hooks & `doctor.mjs`. | `P3-F01`–`P3-F06` |
 | **[`dev-plan/phase-4-antigravity-plugin.md`](./dev-plan/phase-4-antigravity-plugin.md)** | Secondary Antigravity plugin bundle, MCP App bridge, single-file `<10 MiB` build, native adapters & E2E runbooks. | `P4-F01`–`P4-F06` |
 
-### Implementation (`Phase 1` & `Phase 2` Verified)
+### Implementation (`Phases 1–3` Verified)
 
 | Path | Purpose |
 | :--- | :--- |
 | **[`package.json`](./package.json)** | Root Node `>=20` ESM manifest (`"dependencies": {}`), `swarmz` bin, library exports, and `npm test` scripts. |
 | **[`skills/swarmz/SKILL.md`](./skills/swarmz/SKILL.md)** | Progressive-disclosure swarm skill (`78` lines) + `references/` guides and validated `examples/` DAGs. |
-| **[`scripts/swarmz.mjs`](./scripts/swarmz.mjs)** | Unified `swarmz` CLI, plus zero-dep core libraries under `scripts/lib/` (`.swarmz/` store, DAG, leases, worktrees, 4-CLI drivers). |
-| **[`daemon/server.mjs`](./daemon/server.mjs)** | Loopback (`127.0.0.1`) read-only HTTP/SSE broker with DNS-rebinding/traversal guards, paging, and narrator routes. |
-| **[`ui/`](./ui/)** | React + TypeScript + Vite 4-view **Swarmz Live Studio** (`Stage`, `LivingWorkspace`, `KanbanDiffView`, `GraphView`, `ReplayControls`, GIF89a export). |
-| **[`tests/`](./tests/)** | Automated `node --test` suites (`state-store`, `dag-and-leases`, `cli-drivers`, `daemon-api`) — `47/47` passing. |
+| **[`scripts/swarmz.mjs`](./scripts/swarmz.mjs)** | Unified `swarmz` CLI, plus zero-dep core libraries under `scripts/lib/` (`.swarmz/` store, DAG, leases, worktrees, 4-CLI drivers, `guardrails.mjs`). |
+| **[`hooks.json`](./hooks.json)** | Root lifecycle hooks config wired to `scripts/hooks/` (lease guard, tool audit, stop verify gate). |
+| **[`scripts/doctor.mjs`](./scripts/doctor.mjs)** | Environment, hook-schema, and plugin diagnostics (`swarmz doctor`) — `7 pass, 1 warn, 0 fail`. |
+| **[`daemon/server.mjs`](./daemon/server.mjs)** | Loopback (`127.0.0.1`) HTTP/SSE/WS daemon with `daemon/auth.mjs` Bearer/CSRF/CAS steering and opt-in `--remote-readonly` `403` write block (`ADR-010`). |
+| **[`ui/`](./ui/)** | React + TypeScript + Vite 4-view **Swarmz Live Studio** (`Stage`, `LivingWorkspace`, `KanbanDiffView`, `GraphView`, `ReplayControls`, `SteeringBar`, GIF89a export). |
+| **[`tests/`](./tests/)** | Automated `node --test` suites (`state-store`, `dag-and-leases`, `cli-drivers`, `daemon-api`, `guardrails`, `doctor`) — `82/82` passing. |
 
 ### Project Operations & Second Brain
 
@@ -165,7 +167,7 @@ Phase 1  [P1-F01..F06]  Core Skill · .swarmz/ Store · DAG · Leases/Worktrees 
                    └─▶  Phase 4  [P4-F01..F06]  Secondary Antigravity Plugin · MCP App Bridge · Native Adapters
 ```
 
-> **Current state:** **Phases 1 & 2 (`P1-F01`–`P2-F06`) are complete and verified** (`47/47` tests passing, UI typecheck & Vite build green, zero root runtime dependencies). Next milestone: **Phase 3 Wave 1 (`P3-F01`, `P3-F04`, `P3-F06`)**.
+> **Current state:** **Phases 1–3 (`P1-F01`–`P3-F06`) are complete and verified** (`82/82` tests passing, UI typecheck & Vite build green, `doctor.mjs` `7 pass, 1 warn, 0 fail`, `ADR-010` unsafe-bind exit `2`, zero root runtime dependencies). Next milestone: **Phase 4 Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`)**.
 
 ---
 

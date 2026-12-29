@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 3 — Steering, `--remote-readonly`, Guardrails, Hooks & Doctor (`P3-F01`–`P3-F06`):**
+  - `daemon/auth.mjs` and hardened `daemon/server.mjs` with 256-bit `daemon.token` (`0600`), Bearer auth, `Origin`/`Host` CSRF protection, action/size/content-type validation (`413`/`415`), idempotent CAS `POST /api/v1/control` (`409` on stale `expected_revision`), persistent `GET|PUT /api/v1/ui-state`, and read-only `/ws` log tailer (`1008` on inbound frames).
+  - Opt-in `--remote-readonly` LAN viewer mode requiring Bearer auth on reads/SSE and returning router-level `403` on all mutating HTTP routes (`ADR-010`), plus CLI guard refusing non-loopback `--bind` without `--remote-readonly` (exit `2`).
+  - `ui/src/views/SteeringBar.tsx` and updates to `InspectorDrawer.tsx`, `sse-client.ts`, and `main.tsx` adding trusted steering controls, Replay Safety Lock, `"Open in tmux"` escape hatch, and read-only remote gating.
+  - `scripts/lib/guardrails.mjs` implementing deterministic stall/deadlock/orphan recovery (`120s / 240s / 480s`, `max_nudges_per_episode: 2`), continuous `cache_read_tokens`-inclusive budget circuit breaker (`75%`/`100%`, `max_cost_usd`, `max_wall_seconds`, `steps_only` fallback), quota/429 detection, role routing, and bounded repair loop (`max_attempts: 2`).
+  - Root `hooks.json` with `scripts/hooks/{pre-tool-lease-guard,post-tool-audit,stop-verify-gate}.mjs`, `scripts/doctor.mjs` (`swarmz doctor`), and test suites `tests/guardrails.test.mjs`, `tests/doctor.test.mjs`, plus expanded `tests/daemon-api.test.mjs` (`82/82` total passing).
 - **Phase 1 — Core Skill Pack & 4-CLI Runner (`P1-F01`–`P1-F06`):**
   - Root `package.json` (`swarmz@0.1.0`, Node `>=20.0.0`, ESM, zero runtime `"dependencies": {}`, `swarmz` bin and library exports).
   - Progressive-disclosure skill pack: `skills/swarmz/SKILL.md` (`78` lines), 5 lazy `skills/swarmz/references/*.md` guides (`adapters`, `roles`, `state-contract`, `topologies`, `verification-and-safety`), and 2 validated DAG fixtures (`skills/swarmz/examples/{spec-verifier,supervisor-fanout}.json`).

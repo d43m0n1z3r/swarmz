@@ -48,3 +48,24 @@
     - `ui/dist/web/assets/index-D0QW-Hx0.js`: **`298.18 kB`** (`298180` bytes on disk, `gzip: 92.67 kB`)
   - `wc -l skills/swarmz/SKILL.md`: **`78` lines** (`< 200` limit).
   - Root `package.json` dependency audit: `"dependencies": {}` confirmed (`"version": "0.1.0"`, `"engines": { "node": ">=20.0.0" }`, `"type": "module"`).
+
+## `EV-005` — Phase 3 Implementation Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `2b53f38` (`main`) — Phase 3 working-tree verification prior to batch commits
+- **Checks Run & Observed Results:**
+  - `npm test` (`node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs tests/daemon-api.test.mjs tests/guardrails.test.mjs tests/doctor.test.mjs`):
+    - **`tests 82` · `suites 0` · `pass 82` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 5056.157267`** (`exit 0`)
+    - Covered all Phase 1–2 suites plus `auth` (`daemon.token` `0600`), CSRF (`403`), control queue validation (`413`/`415`), `idempotency_key` deduplication, `409 Conflict` CAS, `ui-state` restart persistence, `/ws` read-only upgrade & `1008` rejection, `--remote-readonly` auth & `403` write block, CLI `UNSAFE_BIND` exit `2`, `doctor.mjs` & hook schema checks (including misplaced `hooks/hooks.json`, snake_case rejection, `--check-plugin` unknown key rejection, `pre-tool-lease-guard`, `post-tool-audit`, `stop-verify-gate`), stall/deadlock/orphan monitor, `cache_read_tokens` budget circuit breaker (`75%`/`100%`), `steps_only` fallback, quota/429 detection, role routing, and bounded repair loop (`max_attempts: 2`).
+  - `npm --prefix ui run typecheck` (`tsc --noEmit`): passed (`exit 0`, zero errors).
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `vite v6.4.6`, `39 modules transformed`, built in **`871ms`**):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`859` bytes on disk, `gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-DOtd3UEM.css`: **`9.56 kB`** (`9561` bytes on disk, `gzip: 2.69 kB`)
+    - `ui/dist/web/assets/index-BpoWw2DJ.js`: **`311.53 kB`** (`311526` bytes on disk, `gzip: 96.60 kB`)
+  - `node scripts/doctor.mjs`: passed (`exit 0`) — **`Summary: 7 pass, 1 warn, 0 fail`**:
+    - `[PASS]` `node-version` (`v22.24.0`), `git-worktree` (`git version 2.53.0`), `hooks-location` (`hooks.json` at root), `hooks-schema` (6 synthetic camelCase checks), `plugin-manifest` (no Phase 4 `plugin.json` yet), `duplicate-names`, `cli-drivers` (`claude, codex, opencode, tmux`).
+    - `[WARN]` `swarmz-state-dir`: `.swarmz/` not yet listed in `.git/info/exclude` (run `swarmz init`).
+  - `(node scripts/swarmz.mjs serve --bind 0.0.0.0; echo EXIT=$?)`:
+    - `Error [UNSAFE_BIND]: Refusing non-loopback --bind "0.0.0.0" without --remote-readonly (ADR-010).`
+    - **`EXIT=2`** (`ADR-010` verified).
+  - Root `package.json` dependency audit: `"dependencies": {}` confirmed (`"version": "0.1.0"`, `"engines": { "node": ">=20.0.0" }`, `"type": "module"`).

@@ -2,11 +2,52 @@
 
 ---
 
+## `H-003` — Phases 1–3 Complete → Phase 4 Kickoff Readiness
+
+- **Date:** `2026-12-30`
+- **Status:** **verified** (ready for Phase 4 implementation)
+- **Owner:** Unassigned (ready for parallel Phase 4 Wave 1 swarm)
+- **Current Branch:** `main` (base commit: `2b53f38`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
+
+### Completed & Verified (Phase 3 Added on Top of `H-002`)
+1. **Authentication, CSRF, Control Queue & `--remote-readonly` (`P3-F01`, `P3-F02`):**
+   - [`daemon/auth.mjs`](daemon/auth.mjs): 256-bit hex `daemon.token` (`0600` mode), Bearer verification, `Origin`/`Host` CSRF guards.
+   - [`daemon/server.mjs`](daemon/server.mjs): idempotent CAS `POST /api/v1/control`, `GET|PUT /api/v1/ui-state`, read-only `/ws` log tailer (rejects inbound frames with `1008`), action/size/content-type validation (`413`/`415`), and opt-in `--remote-readonly` mode requiring Bearer auth on reads and returning router-level `403` on all `POST`/`PUT`/`PATCH`/`DELETE` routes even with valid tokens (`ADR-010`).
+   - [`scripts/swarmz.mjs`](scripts/swarmz.mjs): enforces `ADR-010` CLI bind safety (`--bind 0.0.0.0` without `--remote-readonly` fails with `UNSAFE_BIND`, exit `2`).
+   - Extended [`tests/daemon-api.test.mjs`](tests/daemon-api.test.mjs) covering auth, CSRF, CAS conflicts (`409`), `idempotency_key` deduplication, `ui-state` persistence, `/ws` guardrails, and `--remote-readonly` invariants.
+2. **Trusted Steering Bar, Replay Safety Lock & `tmux` Attach UI (`P3-F03`):**
+   - [`ui/src/views/SteeringBar.tsx`](ui/src/views/SteeringBar.tsx), [`ui/src/views/InspectorDrawer.tsx`](ui/src/views/InspectorDrawer.tsx), [`ui/src/transport/sse-client.ts`](ui/src/transport/sse-client.ts), and [`ui/src/main.tsx`](ui/src/main.tsx): wired authenticated steering controls, Replay Safety Lock, `"Open in tmux"` escape hatch, and read-only remote gating.
+   - UI typecheck & Vite build green (`39 modules`, `871ms`, `dist/web/index.html` `0.86 kB` / `859` B, JS `311.53 kB` / `311526` B) — see [`EVIDENCES.md`](EVIDENCES.md) `EV-005`.
+3. **Guardrails, Root Hooks & `doctor.mjs` Self-Test (`P3-F04`, `P3-F05`, `P3-F06`):**
+   - [`scripts/lib/guardrails.mjs`](scripts/lib/guardrails.mjs): deterministic stall/deadlock/orphan recovery (`120s / 240s / 480s`, `max_nudges_per_episode: 2`, HITL-safe, PID death requeue preserving worktrees), continuous `cache_read_tokens`-inclusive budget circuit breaker (`75%` warn / `100%` pause, `max_cost_usd`, `max_wall_seconds`, `steps_only` fallback), quota/429 detection, role routing, and bounded repair loop (`max_attempts: 2`).
+   - [`hooks.json`](hooks.json) at repo root + `scripts/hooks/{pre-tool-lease-guard,post-tool-audit,stop-verify-gate}.mjs` (strict camelCase JSON contract).
+   - [`scripts/doctor.mjs`](scripts/doctor.mjs) (plus `swarmz doctor`), [`tests/guardrails.test.mjs`](tests/guardrails.test.mjs), and [`tests/doctor.test.mjs`](tests/doctor.test.mjs).
+   - Verification summary: `npm test` **`82/82` pass** (`5056.16 ms`), `node scripts/doctor.mjs` **`7 pass, 1 warn, 0 fail`** (`exit 0`), `swarmz serve --bind 0.0.0.0` **`EXIT=2`**, root `"dependencies": {}` — see [`EVIDENCES.md`](EVIDENCES.md) `EV-005`.
+
+### Exact Next Steps (Phase 4 — [`dev-plan/phase-4-antigravity-plugin.md`](dev-plan/phase-4-antigravity-plugin.md))
+1. **Run Phase 4 Wave 1 in parallel (zero file overlap):**
+   - **`P4-F01`:** Create root `plugin.json` (strict Antigravity allowlist), `mcp_config.json` (`swarmz_studio`), `rules/AGENTS.md` (plain markdown, no YAML frontmatter), `assets/logo.svg` (`128x128`), verify root `hooks.json` placement (read-only), and add optional Antigravity plugin install notes to already-populated [`README.md`](README.md).
+   - **`P4-F02`:** Create `daemon/mcp-bridge.mjs` (thin stdio MCP App server bridge) and configure root [`package.json`](package.json) `optionalDependencies` / `devDependencies` (keeping `"dependencies": {}` empty per `ADR-008`).
+   - **`P4-F04`:** Create `scripts/lib/adapters/antigravity-swarm.mjs` (secondary native `swarm` adapter).
+   - **`P4-F05`:** Create `scripts/lib/adapters/antigravity-workflow.mjs` (fault-isolated `run_workflow` & subagent adapters).
+2. **After Wave 1 exit gate (`P4-F02` tool schemas frozen) — Phase 4 Wave 2 (`P4-F03`):**
+   - Update `ui/vite.config.ts`, `ui/package.json` (`build:mcp` via `vite-plugin-singlefile`), add `ui/src/transport/mcp-client.ts`, and wire `ui/src/main.tsx`, `ui/src/lib/theme.ts`, `ui/src/views/SteeringBar.tsx`, and `ui/src/views/InspectorDrawer.tsx` to produce single-file `ui/dist/mcp/app.html` (`< 10 MiB`, zero external URLs).
+3. **Phase 4 Wave 3 (`P4-F06` — Verification & Polish):**
+   - Enhance [`scripts/doctor.mjs`](scripts/doctor.mjs) (`--check-plugin` / `--check-bundle`), add `tests/mcp-bridge.test.mjs`, `tests/mcp-bundle.test.mjs`, `tests/antigravity-adapters.test.mjs`, extend [`tests/doctor.test.mjs`](tests/doctor.test.mjs), and update `skills/swarmz/references/adapters.md`.
+   - Gate command: `node --test tests/*.test.mjs && npm --prefix ui run build && npm --prefix ui run build:mcp && node scripts/doctor.mjs --check-plugin --check-bundle`.
+
+### Blockers & Open Questions
+- **Blockers:** None.
+- **Open Decisions:** None (`ADR-001`–`ADR-011` are locked).
+- **Note:** `doctor.mjs` reports 1 expected warning on a fresh checkout (`swarmz-state-dir: .swarmz/ not yet listed in .git/info/exclude`) until `swarmz init` is run; CLI driver `gemini` is not currently installed on `PATH` (detected: `claude, codex, opencode, tmux`).
+
+---
+
 ## `H-002` — Phases 1–2 Complete → Phase 3 Kickoff Readiness
 
 - **Date:** `2026-12-30`
-- **Status:** **verified** (ready for Phase 3 implementation)
-- **Owner:** Unassigned (ready for parallel Phase 3 Wave 1 swarm)
+- **Status:** **verified** (completed; superseded by `H-003`)
+- **Owner:** Completed by Phase 3 implementation
 - **Current Branch:** `main` (base commit: `8703893`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
 
 ### Completed & Verified

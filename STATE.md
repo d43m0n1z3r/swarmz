@@ -1,7 +1,7 @@
 # STATE.md — Canonical Project State (`swarmz`)
 
-> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `8703893`
-> **Active Stage:** Phases 1 & 2 Complete & Verified (`47/47` tests, UI built) → **Ready for Phase 3 Wave 1 (`P3-F01`, `P3-F04`, `P3-F06`)**
+> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `2b53f38`
+> **Active Stage:** Phases 1–3 Complete & Verified (`82/82` tests, UI built, `doctor.mjs` green) → **Ready for Phase 4 Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`)**
 
 ---
 
@@ -20,8 +20,8 @@
 | **Second Brain (`graphify-out/`)** | [`graphify-out/graph.json`](graphify-out/graph.json), [`graphify-out/GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md), [`graphify-out/graph.html`](graphify-out/graph.html), [`scripts/render-second-brain.mjs`](scripts/render-second-brain.mjs) | **verified** | Custom offline Pixel-Cyber-Harness UI; refreshed during `bookkeeping`. |
 | **Phase 1: Core & 4-CLI Runner** | `P1-F01`–`P1-F06` ([`package.json`](package.json), [`skills/swarmz/SKILL.md`](skills/swarmz/SKILL.md), `scripts/lib/`, [`scripts/swarmz.mjs`](scripts/swarmz.mjs), `tests/`) | **verified** | Zero-dep ESM core (`"dependencies": {}`); `SKILL.md` is `78` lines; `state-store`, `dag-and-leases`, and `cli-drivers` suites pass (`EV-004`). |
 | **Phase 2: 4-View Live Studio** | `P2-F01`–`P2-F06` ([`daemon/server.mjs`](daemon/server.mjs), [`ui/`](ui/), [`tests/daemon-api.test.mjs`](tests/daemon-api.test.mjs)) | **verified** | Loopback read-only SSE daemon (`405` on writes, DNS-rebinding & traversal guards); React/TS/Vite 4-view UI builds cleanly (`0.86 kB` `index.html`, `EV-004`). |
-| **Phase 3: Steering & Guardrails** | `P3-F01`–`P3-F06` | **not done** | Queued next: Wave 1 (`P3-F01`, `P3-F04`, `P3-F06`). |
-| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` | **not done** | Secondary integration after CLI-first core & Phase 3. |
+| **Phase 3: Steering & Guardrails** | `P3-F01`–`P3-F06` ([`daemon/auth.mjs`](daemon/auth.mjs), [`daemon/server.mjs`](daemon/server.mjs), [`scripts/lib/guardrails.mjs`](scripts/lib/guardrails.mjs), [`hooks.json`](hooks.json), `scripts/hooks/`, [`scripts/doctor.mjs`](scripts/doctor.mjs), [`ui/src/views/SteeringBar.tsx`](ui/src/views/SteeringBar.tsx), `tests/`) | **verified** | Bearer auth/CSRF/CAS control queue, `/ws` read-only logs, `--remote-readonly` `403` write block (`ADR-010`, exit `2` on unsafe bind), `SteeringBar` + Replay Safety Lock + `tmux` attach, stall/budget/repair guardrails, root `hooks.json` + `doctor.mjs` (`7 pass, 1 warn, 0 fail`; `EV-005`). |
+| **Phase 4: Antigravity Plugin / MCP** | `P4-F01`–`P4-F06` | **not done** | Queued next: Wave 1 (`P4-F01`, `P4-F02`, `P4-F04`, `P4-F05`). |
 
 ---
 
