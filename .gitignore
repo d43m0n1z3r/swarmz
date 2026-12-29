@@ -13,3 +13,19 @@ ui/dist/
 # OS artifacts
 .DS_Store
 Thumbs.db
+
+# Graphify transient caches, backups, and machine-local sidecars
+graphify-out/*/
+graphify-out/.graphify_python
+graphify-out/.graphify_root
+graphify-out/.graphify_detect.json
+graphify-out/.graphify_ast.json
+graphify-out/.graphify_extract.json
+graphify-out/.graphify_chunk_*.json
+graphify-out/.graphify_cached.json
+graphify-out/.graphify_uncached.txt
+graphify-out/.graphify_semantic*.json
+graphify-out/.graphify_partial.txt
+graphify-out/.graphify_labels.pending.json
+graphify-out/.graphify_labels.json.sig
+graphify-out/.graphify_partition_cache.json

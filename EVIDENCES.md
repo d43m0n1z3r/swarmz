@@ -1,0 +1,34 @@
+# EVIDENCES.md — Verification Evidence Log
+
+> Every **verified** claim in `STATE.md`, `HANDOFFS.md`, and `CHANGELOG.md` is backed by real, timestamped command output recorded below.
+
+---
+
+## `EV-001` — Initial Commit & Docs / Dev Plan Validation (`2026-12-30`)
+- **Status:** **verified**
+- **Commit:** `43baab9` (`main`) — `chore: initialize swarmz research, architecture docs, dev plan, and README` (16 files, 4,890 insertions)
+- **Checks Run & Observed Results:**
+  - `docs/` check: 7 Markdown files (`1,744`+ lines), `ADR-001`–`ADR-011` present, zero `TODO`/`TBD`/`FIXME` placeholders, all relative links resolved.
+  - `dev-plan/` check: 5 Markdown files (`2,831` lines), **24** unique feature IDs (`P1-F01`–`P4-F06`), zero `TODO`/`TBD`/`FIXME` placeholders, all relative links resolved.
+  - `assets/banner.svg`: parsed cleanly via `xml.etree.ElementTree.parse`.
+  - `dev-plan/assets/swarmz-studio-ui-mockup.png`: verified PNG image data, `1344 x 756`, 8-bit/color RGB, 1.2 MB.
+
+## `EV-002` — Initial Graphify Second Brain & Custom UI (`2026-12-30`)
+- **Status:** **verified**
+- **Checks Run & Observed Results:**
+  - `node --check scripts/render-second-brain.mjs`: passed (`exit 0`).
+  - Graphify detect & AST: 16 files (`1` code, `14` markdown, `1` image); AST extracted `10 nodes, 17 edges`; semantic coverage `unread=0 (dropped 0), partial=0`.
+  - Graph health check: `missing_endpoint_edges: 0`, `dangling_endpoint_edges: 0`, `self_loop_edges: 0`, `collapsed: 0`, `exact_duplicate_edges: 0`.
+  - Built graph: `134 nodes`, `350 edges`, `10 curated communities`, `6 hyperedges`.
+  - `node scripts/render-second-brain.mjs`: generated `graphify-out/graph.html` (`214.7 KB`), 0 external `http(s)://` `<script>`/`<link>` dependencies, inline JS passed `node --check`, UI controls check passed.
+  - Live queries: `graphify query "Swarmz Live Studio"` and `graphify explain "P1-F02: Single-Writer .swarmz/ State Store"` succeeded (`exit 0`).
+
+## `EV-003` — Bookkeeping Pass & Incremental Graphify Refresh (`2026-12-30`)
+- **Status:** **verified**
+- **Checks Run & Observed Results:**
+  - Incremental `graphify` cache check: `14` hit, `5` uncached (`CHANGELOG.md`, `EVIDENCES.md`, `HANDOFFS.md`, `README.md`, `STATE.md`); extracted `18 nodes, 146 edges, 1 hyperedge` with exact full-file line coverage (`5/5`).
+  - Rebuilt graph: **`149 nodes`, `484 edges`, `8 communities`, `7 hyperedges`**, `manifest.json` updated.
+  - `node scripts/render-second-brain.mjs`: rendered `graphify-out/graph.html` (`244.3 KB`, `0` external `http(s)://` script/link deps, inline JS passed `node --check`).
+  - Relative links check (`README.md`, `AGENTS.md`, `STATE.md`, `HANDOFFS.md`, `CHANGELOG.md`, `EVIDENCES.md`): **PASS**.
+  - Placeholder check (`TODO`/`TBD`/`FIXME` across root, `docs/`, `dev-plan/`): **PASS (0 hits)**.
+  - Live CLI check: `graphify query "bookkeeping"` returned `41` connected nodes starting at `bookkeeping Command` (`Trackers & Governance`).

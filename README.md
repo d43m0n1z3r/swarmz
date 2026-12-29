@@ -131,6 +131,18 @@ flowchart TB
 | **[`dev-plan/phase-3-steering-and-guardrails.md`](./dev-plan/phase-3-steering-and-guardrails.md)** | Auth/CSRF/CAS control API, `--remote-readonly` LAN mode, Steering Bar, stall/budget/repair guardrails, hooks & `doctor.mjs`. | `P3-F01`–`P3-F06` |
 | **[`dev-plan/phase-4-antigravity-plugin.md`](./dev-plan/phase-4-antigravity-plugin.md)** | Secondary Antigravity plugin bundle, MCP App bridge, single-file `<10 MiB` build, native adapters & E2E runbooks. | `P4-F01`–`P4-F06` |
 
+### Project Operations & Second Brain
+
+| Path | Purpose |
+| :--- | :--- |
+| **[`AGENTS.md`](./AGENTS.md)** | Working rules, command vocabulary (`bookkeeping`, `commit`, `push`, `release`), and manual Graphify policy. |
+| **[`STATE.md`](./STATE.md)** | Canonical project state snapshot and workstream status table. |
+| **[`HANDOFFS.md`](./HANDOFFS.md)** | Active handoff notes, completed milestones, and exact next steps. |
+| **[`CHANGELOG.md`](./CHANGELOG.md)** | Keep a Changelog history (`[Unreleased]` and future releases). |
+| **[`EVIDENCES.md`](./EVIDENCES.md)** | Timestamped command outputs and verification evidence log. |
+| **[`graphify-out/graph.html`](./graphify-out/graph.html)** | Offline Pixel-Cyber-Harness interactive second-brain viewer (re-rendered via **[`scripts/render-second-brain.mjs`](./scripts/render-second-brain.mjs)**). |
+| **[`graphify-out/GRAPH_REPORT.md`](./graphify-out/GRAPH_REPORT.md)** | Generated community, god-node, and graph health summary. |
+
 ---
 
 ## Development Roadmap

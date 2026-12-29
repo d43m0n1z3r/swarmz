@@ -1,0 +1,122 @@
+{
+  "scripts/render-second-brain.mjs": {
+    "mtime": 1798572400.5358586,
+    "seen": 1798572532.5178103,
+    "ast_hash": "fe6626b63862a9fb20311ae1151a3edf",
+    "semantic_hash": "fe6626b63862a9fb20311ae1151a3edf"
+  },
+  "AGENTS.md": {
+    "mtime": 1798572393.3839264,
+    "seen": 1798572532.5178173,
+    "ast_hash": "f8b6478398d151a6446f8014f7f2d10f",
+    "semantic_hash": "f8b6478398d151a6446f8014f7f2d10f"
+  },
+  "README.md": {
+    "mtime": 1798572706.4209669,
+    "seen": 1798572837.1720579,
+    "ast_hash": "aabada8302f3a18c8d71f2f9e95a1d10",
+    "semantic_hash": "aabada8302f3a18c8d71f2f9e95a1d10"
+  },
+  "dev-plan/README.md": {
+    "mtime": 1798566450.4846003,
+    "seen": 1798572532.5178225,
+    "ast_hash": "d87c3a0e9d4ac25dcac712a09994f70f",
+    "semantic_hash": "d87c3a0e9d4ac25dcac712a09994f70f"
+  },
+  "dev-plan/phase-1-core-and-cli-runner.md": {
+    "mtime": 1798565517.2280757,
+    "seen": 1798572532.517824,
+    "ast_hash": "3fe96b4ba1c9b14df64588eed3470e67",
+    "semantic_hash": "3fe96b4ba1c9b14df64588eed3470e67"
+  },
+  "dev-plan/phase-2-live-studio-ui.md": {
+    "mtime": 1798566153.8269753,
+    "seen": 1798572532.5178256,
+    "ast_hash": "2dc480d12ff01b2336f2082d2ececfdf",
+    "semantic_hash": "2dc480d12ff01b2336f2082d2ececfdf"
+  },
+  "dev-plan/phase-3-steering-and-guardrails.md": {
+    "mtime": 1798565586.1355283,
+    "seen": 1798572532.517827,
+    "ast_hash": "8be9804129af08c21929b08ba43899fd",
+    "semantic_hash": "8be9804129af08c21929b08ba43899fd"
+  },
+  "dev-plan/phase-4-antigravity-plugin.md": {
+    "mtime": 1798565586.5035253,
+    "seen": 1798572532.5178285,
+    "ast_hash": "2fd012a2df43c70fa3a1cbd01e36a82d",
+    "semantic_hash": "2fd012a2df43c70fa3a1cbd01e36a82d"
+  },
+  "docs/01-opensource-swarm-research.md": {
+    "mtime": 1798563312.754035,
+    "seen": 1798572532.5178297,
+    "ast_hash": "3ccada1be7992d4ed3b05b226ed43eae",
+    "semantic_hash": "3ccada1be7992d4ed3b05b226ed43eae"
+  },
+  "docs/02-interactive-ui-research.md": {
+    "mtime": 1798563256.234502,
+    "seen": 1798572532.517831,
+    "ast_hash": "57144172ec990656e357f7d5e0e2b79d",
+    "semantic_hash": "57144172ec990656e357f7d5e0e2b79d"
+  },
+  "docs/03-gap-analysis-and-strategy.md": {
+    "mtime": 1798563394.8533573,
+    "seen": 1798572532.5178325,
+    "ast_hash": "cace81ac89590025bcc93defa9412c7b",
+    "semantic_hash": "cace81ac89590025bcc93defa9412c7b"
+  },
+  "docs/04-swarmz-architecture.md": {
+    "mtime": 1798566153.7869759,
+    "seen": 1798572532.517834,
+    "ast_hash": "05b38d1b92e5ec43b88e2982528c2c4b",
+    "semantic_hash": "05b38d1b92e5ec43b88e2982528c2c4b"
+  },
+  "docs/05-implementation-roadmap.md": {
+    "mtime": 1798564958.21402,
+    "seen": 1798572532.5178356,
+    "ast_hash": "17e552bc241d8c50877710825adf6c97",
+    "semantic_hash": "17e552bc241d8c50877710825adf6c97"
+  },
+  "docs/06-decisions-adr.md": {
+    "mtime": 1798566153.7669759,
+    "seen": 1798572532.5178368,
+    "ast_hash": "77c6c4c4aa617d2137c2d0290e528814",
+    "semantic_hash": "77c6c4c4aa617d2137c2d0290e528814"
+  },
+  "docs/README.md": {
+    "mtime": 1798566153.8069756,
+    "seen": 1798572532.517838,
+    "ast_hash": "eff735269cc4e5c1ee9c37f8eabb7eeb",
+    "semantic_hash": "eff735269cc4e5c1ee9c37f8eabb7eeb"
+  },
+  "dev-plan/assets/swarmz-studio-ui-mockup.png": {
+    "mtime": 1798566442.6686628,
+    "seen": 1798572532.5178397,
+    "ast_hash": "3db6bbabffa05da68d72196e2b4433a6",
+    "semantic_hash": "3db6bbabffa05da68d72196e2b4433a6"
+  },
+  "CHANGELOG.md": {
+    "mtime": 1798572706.345962,
+    "seen": 1798572837.1720474,
+    "ast_hash": "5cf20b93acdf3c8e6da5d80ee7983ad4",
+    "semantic_hash": "5cf20b93acdf3c8e6da5d80ee7983ad4"
+  },
+  "EVIDENCES.md": {
+    "mtime": 1798572706.384967,
+    "seen": 1798572837.1720514,
+    "ast_hash": "49be0194d01ccf2590baad6855e88ded",
+    "semantic_hash": "49be0194d01ccf2590baad6855e88ded"
+  },
+  "HANDOFFS.md": {
+    "mtime": 1798572706.322502,
+    "seen": 1798572837.1720543,
+    "ast_hash": "f19a6b6e70b627c09696cc065e36c78b",
+    "semantic_hash": "f19a6b6e70b627c09696cc065e36c78b"
+  },
+  "STATE.md": {
+    "mtime": 1798572706.300968,
+    "seen": 1798572837.1720605,
+    "ast_hash": "e9f4b549e42beb8e0727364d288d0c5e",
+    "semantic_hash": "e9f4b549e42beb8e0727364d288d0c5e"
+  }
+}

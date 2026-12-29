@@ -1,0 +1,315 @@
+{
+  "communities": {
+    "0": [
+      "dev_plan_phase_1_core_and_cli_runner_p1_f01",
+      "dev_plan_phase_1_core_and_cli_runner_p1_f02",
+      "dev_plan_phase_1_core_and_cli_runner_p1_f03",
+      "dev_plan_phase_1_core_and_cli_runner_p1_f04",
+      "dev_plan_phase_1_core_and_cli_runner_p1_f05",
+      "dev_plan_phase_1_core_and_cli_runner_p1_f06",
+      "dev_plan_phase_1_core_and_cli_runner_plan",
+      "dev_plan_phase_1_core_and_cli_runner_swarmz_state_protocol",
+      "dev_plan_phase_1_core_and_cli_runner_task_state_machine",
+      "dev_plan_phase_2_live_studio_ui_studio_transport",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f04",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f05",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f06",
+      "dev_plan_phase_3_steering_and_guardrails_protojson_hooks",
+      "dev_plan_phase_4_antigravity_plugin_mcp_app_constraints",
+      "dev_plan_phase_4_antigravity_plugin_p4_f01",
+      "dev_plan_phase_4_antigravity_plugin_p4_f02",
+      "dev_plan_phase_4_antigravity_plugin_p4_f03",
+      "dev_plan_phase_4_antigravity_plugin_p4_f04",
+      "dev_plan_phase_4_antigravity_plugin_p4_f05",
+      "dev_plan_phase_4_antigravity_plugin_p4_f06",
+      "dev_plan_phase_4_antigravity_plugin_plan",
+      "dev_plan_phase_4_antigravity_plugin_run_workflow_safeguards",
+      "docs_06_decisions_adr_adr_001",
+      "docs_06_decisions_adr_adr_002",
+      "docs_06_decisions_adr_adr_004",
+      "docs_06_decisions_adr_adr_005",
+      "docs_06_decisions_adr_adr_006",
+      "docs_06_decisions_adr_adr_007",
+      "docs_06_decisions_adr_adr_008",
+      "readme_swarmz",
+      "state_locked_parameters"
+    ],
+    "1": [
+      "agents_bookkeeping",
+      "agents_commit",
+      "agents_doc",
+      "agents_release",
+      "agents_second_brain",
+      "changelog_changed",
+      "changelog_doc",
+      "changelog_unreleased",
+      "dev_plan_readme_feature_registry",
+      "docs_01_opensource_swarm_research_agentskills",
+      "docs_01_opensource_swarm_research_doc",
+      "docs_03_gap_analysis_and_strategy_admission_gate",
+      "docs_03_gap_analysis_and_strategy_doc",
+      "docs_03_gap_analysis_and_strategy_gap_matrix",
+      "docs_03_gap_analysis_and_strategy_strategy_matrix",
+      "docs_04_swarmz_architecture_doc",
+      "docs_04_swarmz_architecture_skill_md",
+      "docs_06_decisions_adr_doc",
+      "docs_readme_doc",
+      "evidences_doc",
+      "evidences_ev_001",
+      "evidences_ev_003",
+      "handoffs_doc",
+      "handoffs_h_001",
+      "readme_dev_plan",
+      "readme_doc",
+      "readme_project_operations",
+      "state_doc",
+      "state_snapshot"
+    ],
+    "2": [
+      "docs_01_opensource_swarm_research_gastown_beads",
+      "docs_01_opensource_swarm_research_oh_my_claudecode",
+      "docs_01_opensource_swarm_research_vibe_kanban",
+      "docs_03_gap_analysis_and_strategy_failure_modes",
+      "docs_04_swarmz_architecture_agents_json",
+      "docs_04_swarmz_architecture_cli_worktree_adapter",
+      "docs_04_swarmz_architecture_control_jsonl",
+      "docs_04_swarmz_architecture_daemon_server",
+      "docs_04_swarmz_architecture_driver_claude",
+      "docs_04_swarmz_architecture_driver_codex",
+      "docs_04_swarmz_architecture_driver_gemini",
+      "docs_04_swarmz_architecture_driver_opencode",
+      "docs_04_swarmz_architecture_events_jsonl",
+      "docs_04_swarmz_architecture_guardrails",
+      "docs_04_swarmz_architecture_leases",
+      "docs_04_swarmz_architecture_manifest_json",
+      "docs_04_swarmz_architecture_swarmz_state_contract",
+      "docs_05_implementation_roadmap_doc",
+      "docs_05_implementation_roadmap_phase_1",
+      "docs_05_implementation_roadmap_phase_2",
+      "docs_05_implementation_roadmap_phase_3",
+      "docs_05_implementation_roadmap_phase_4",
+      "docs_05_implementation_roadmap_risk_register",
+      "state_health_blockers"
+    ],
+    "3": [
+      "dev_plan_phase_2_live_studio_ui_gif89a_encoder",
+      "dev_plan_phase_2_live_studio_ui_narrator_sandbox",
+      "dev_plan_phase_2_live_studio_ui_p2_f01",
+      "dev_plan_phase_2_live_studio_ui_p2_f02",
+      "dev_plan_phase_2_live_studio_ui_p2_f03",
+      "dev_plan_phase_2_live_studio_ui_p2_f04",
+      "dev_plan_phase_2_live_studio_ui_p2_f05",
+      "dev_plan_phase_2_live_studio_ui_p2_f06",
+      "dev_plan_phase_2_live_studio_ui_plan",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f01",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f02",
+      "dev_plan_phase_3_steering_and_guardrails_p3_f03",
+      "dev_plan_phase_3_steering_and_guardrails_plan",
+      "dev_plan_phase_3_steering_and_guardrails_remote_readonly_guard",
+      "dev_plan_readme_adr_traceability_matrix",
+      "dev_plan_readme_cross_phase_contracts",
+      "dev_plan_readme_master_plan",
+      "dev_plan_readme_sprint_wave_playbook",
+      "docs_06_decisions_adr_adr_003",
+      "docs_06_decisions_adr_adr_009",
+      "docs_06_decisions_adr_adr_010",
+      "docs_06_decisions_adr_adr_011"
+    ],
+    "4": [
+      "evidences_ev_002",
+      "ref_node_fs",
+      "ref_node_path",
+      "ref_node_url",
+      "scripts_render_second_brain",
+      "scripts_render_second_brain_buildhtml",
+      "scripts_render_second_brain_dirname",
+      "scripts_render_second_brain_escapejsonforscript",
+      "scripts_render_second_brain_filename",
+      "scripts_render_second_brain_main",
+      "scripts_render_second_brain_normalizegraphdata",
+      "scripts_render_second_brain_parseargs",
+      "scripts_render_second_brain_readjsonoptional",
+      "scripts_render_second_brain_repo_root"
+    ],
+    "5": [
+      "docs_01_opensource_swarm_research_langgraph",
+      "docs_01_opensource_swarm_research_metagpt",
+      "docs_01_opensource_swarm_research_superpowers",
+      "docs_04_swarmz_architecture_tasks_json",
+      "docs_04_swarmz_architecture_topo_claim_pool",
+      "docs_04_swarmz_architecture_topo_peer_blackboard",
+      "docs_04_swarmz_architecture_topo_pipeline",
+      "docs_04_swarmz_architecture_topo_spec_verifier",
+      "docs_04_swarmz_architecture_topo_supervisor_fanout",
+      "readme_adaptive_topologies"
+    ],
+    "6": [
+      "dev_plan_assets_swarmz_studio_ui_mockup",
+      "dev_plan_assets_swarmz_studio_ui_mockup_bunker_stations",
+      "dev_plan_assets_swarmz_studio_ui_mockup_design_rationale",
+      "dev_plan_assets_swarmz_studio_ui_mockup_fleet_rail",
+      "dev_plan_assets_swarmz_studio_ui_mockup_hud_header",
+      "dev_plan_assets_swarmz_studio_ui_mockup_inspector_drawer",
+      "dev_plan_assets_swarmz_studio_ui_mockup_ops_bunker",
+      "dev_plan_assets_swarmz_studio_ui_mockup_palette_crt",
+      "dev_plan_assets_swarmz_studio_ui_mockup_task_dag_replay"
+    ],
+    "7": [
+      "docs_01_opensource_swarm_research_paradev",
+      "docs_02_interactive_ui_research_doc",
+      "docs_02_interactive_ui_research_hybrid_delivery",
+      "docs_02_interactive_ui_research_mcp_apps",
+      "docs_02_interactive_ui_research_narrator_frame_host",
+      "docs_02_interactive_ui_research_pixel_agents",
+      "docs_02_interactive_ui_research_swarm_board",
+      "docs_04_swarmz_architecture_mcp_bridge",
+      "docs_04_swarmz_architecture_swarmz_live_studio"
+    ]
+  },
+  "cohesion": {
+    "0": 0.2318548387096774,
+    "1": 0.22660098522167488,
+    "2": 0.11231884057971014,
+    "3": 0.23809523809523808,
+    "4": 0.1978021978021978,
+    "5": 0.28888888888888886,
+    "6": 0.3333333333333333,
+    "7": 0.3333333333333333
+  },
+  "gods": [
+    {
+      "id": "handoffs_h_001",
+      "label": "H-001: Pre-Phase-1 Kickoff Readiness",
+      "degree": 31
+    },
+    {
+      "id": "changelog_unreleased",
+      "label": "[Unreleased] Changelog Entries",
+      "degree": 25
+    },
+    {
+      "id": "readme_doc",
+      "label": "README.md Project Overview",
+      "degree": 22
+    },
+    {
+      "id": "dev_plan_phase_1_core_and_cli_runner_p1_f02",
+      "label": "P1-F02: Single-Writer .swarmz/ State Store",
+      "degree": 19
+    },
+    {
+      "id": "dev_plan_phase_1_core_and_cli_runner_p1_f05",
+      "label": "P1-F05: CLI Runner & 4 Heterogeneous CLI Drivers",
+      "degree": 17
+    },
+    {
+      "id": "docs_06_decisions_adr_adr_008",
+      "label": "ADR-008: Node.js >=20 ESM Core + React/TS/Vite Studio",
+      "degree": 17
+    },
+    {
+      "id": "state_snapshot",
+      "label": "Workstream Status Snapshot",
+      "degree": 17
+    },
+    {
+      "id": "dev_plan_phase_1_core_and_cli_runner_p1_f03",
+      "label": "P1-F03: DAG Planner, Wave Scheduler & Fault-Domain Isolation",
+      "degree": 15
+    },
+    {
+      "id": "dev_plan_phase_1_core_and_cli_runner_p1_f06",
+      "label": "P1-F06: Unified swarmz CLI & Phase 1 Test Suite",
+      "degree": 15
+    },
+    {
+      "id": "docs_01_opensource_swarm_research_doc",
+      "label": "01 Open-Source Swarm Research",
+      "degree": 14
+    }
+  ],
+  "surprises": [
+    {
+      "source": "Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)",
+      "target": "ADR-011: Full Daemon Arcade Cabinet & Linux Ops Arcade Bunker",
+      "source_files": [
+        "dev-plan/assets/swarmz-studio-ui-mockup.png",
+        "docs/06-decisions-adr.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "visualizes_decision",
+      "why": "inferred connection - not explicitly stated in source; crosses file types (doc ↔ image); connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "[Unreleased] Changelog Entries",
+      "target": "Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)",
+      "source_files": [
+        "CHANGELOG.md",
+        "dev-plan/assets/swarmz-studio-ui-mockup.png"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "crosses file types (image ↔ doc); connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "EV-001: Initial Commit & Docs / Dev Plan Validation",
+      "target": "Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)",
+      "source_files": [
+        "EVIDENCES.md",
+        "dev-plan/assets/swarmz-studio-ui-mockup.png"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "crosses file types (image ↔ doc); connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "H-001: Pre-Phase-1 Kickoff Readiness",
+      "target": "Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)",
+      "source_files": [
+        "HANDOFFS.md",
+        "dev-plan/assets/swarmz-studio-ui-mockup.png"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "crosses file types (image ↔ doc); connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "README.md Project Overview",
+      "target": "Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)",
+      "source_files": [
+        "README.md",
+        "dev-plan/assets/swarmz-studio-ui-mockup.png"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "crosses file types (image ↔ doc); connects across different repos/directories; bridges separate communities"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `H-001: Pre-Phase-1 Kickoff Readiness` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `Second Brain Renderer`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?",
+      "why": "High betweenness centrality (0.248) - this node is a cross-community bridge."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `Parallel Sprint Wave Playbook`, `.swarmz/ Single-Writer State Protocol`, `13-State Task State Machine & Dual Verification Gate` to the rest of the system?",
+      "why": "14 weakly-connected nodes found - possible documentation gaps or missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `CLI Runner & 4 Drivers` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.11231884057971014 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `README.md Project Overview` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `OSS Research & ADRs`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?",
+      "why": "High betweenness centrality (0.127) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `[Unreleased] Changelog Entries` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `Second Brain Renderer`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?",
+      "why": "High betweenness centrality (0.115) - this node is a cross-community bridge."
+    }
+  ]
+}

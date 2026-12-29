@@ -1,0 +1,6 @@
+.git/
+.swarmz/
+node_modules/
+ui/dist/
+graphify-out/
+assets/banner.svg
