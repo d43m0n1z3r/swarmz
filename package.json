@@ -1,0 +1,28 @@
+{
+  "name": "swarmz",
+  "version": "0.1.0",
+  "description": "Cross-harness, CLI-first multi-agent swarm orchestration with isolated git worktrees, dual verification gates, and a durable single-writer .swarmz/ ledger.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "swarmz": "./scripts/swarmz.mjs"
+  },
+  "exports": {
+    "./state-store": "./scripts/lib/state-store.mjs",
+    "./dag": "./scripts/lib/dag.mjs",
+    "./leases": "./scripts/lib/leases.mjs",
+    "./worktree": "./scripts/lib/worktree.mjs",
+    "./adapters/base": "./scripts/lib/adapters/base.mjs",
+    "./adapters/cli-worktree": "./scripts/lib/adapters/cli-worktree.mjs"
+  },
+  "scripts": {
+    "swarmz": "node scripts/swarmz.mjs",
+    "test": "node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs tests/daemon-api.test.mjs",
+    "test:p1": "node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs",
+    "test:p2": "node --test tests/daemon-api.test.mjs"
+  },
+  "dependencies": {}
+}

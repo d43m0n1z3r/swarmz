@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "topology": "spec-verifier",
+  "title": "Harden webhook signature verification with independent audit",
+  "policy": {
+    "max_concurrency": 1,
+    "default_max_attempts": 2,
+    "require_hitl_for_merge": true,
+    "allow_auto_worktree_cleanup": false,
+    "budget": {
+      "max_total_tokens": 300000,
+      "include_cache_read_tokens": true,
+      "soft_warn_ratio": 0.75,
+      "max_cost_usd": 2.5,
+      "max_wall_seconds": 1200
+    },
+    "stall": {
+      "warn_idle_seconds": 120,
+      "nudge_idle_seconds": 240,
+      "orphan_idle_seconds": 480
+    }
+  },
+  "tasks": [
+    {
+      "id": "t1-impl-webhook-hmac",
+      "title": "Implement constant-time HMAC-SHA256 webhook verification",
+      "depends_on": [],
+      "leases": ["src/webhooks/verify.ts", "tests/webhooks/verify.test.ts"],
+      "isolation": {
+        "mode": "branch",
+        "branch": null,
+        "worktree_path": null
+      },
+      "max_attempts": 2,
+      "verification": {
+        "command": "npm test -- tests/webhooks/verify.test.ts",
+        "require_independent_verifier": true
+      },
+      "hitl_gate": null
+    },
+    {
+      "id": "t2-audit-webhook-hmac",
+      "title": "Independent security review and merge gate",
+      "depends_on": ["t1-impl-webhook-hmac"],
+      "leases": [],
+      "isolation": {
+        "mode": "inherit",
+        "branch": null,
+        "worktree_path": null
+      },
+      "max_attempts": 2,
+      "verification": {
+        "command": "npm test -- tests/webhooks/verify.test.ts",
+        "require_independent_verifier": true
+      },
+      "hitl_gate": {
+        "required_on": "pre_merge",
+        "status": "none",
+        "reason": null
+      }
+    }
+  ]
+}

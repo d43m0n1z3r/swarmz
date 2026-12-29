@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "topology": "supervisor-fanout",
+  "title": "Split auth middleware into JWT verifier and session guard",
+  "policy": {
+    "max_concurrency": 4,
+    "default_max_attempts": 2,
+    "require_hitl_for_merge": true,
+    "allow_auto_worktree_cleanup": false,
+    "budget": {
+      "max_total_tokens": 500000,
+      "include_cache_read_tokens": true,
+      "soft_warn_ratio": 0.75,
+      "max_cost_usd": 4.0,
+      "max_wall_seconds": 1800
+    },
+    "stall": {
+      "warn_idle_seconds": 120,
+      "nudge_idle_seconds": 240,
+      "orphan_idle_seconds": 480
+    }
+  },
+  "tasks": [
+    {
+      "id": "t1-jwt-verifier",
+      "title": "Extract stateless JWT verifier module",
+      "depends_on": [],
+      "leases": ["src/auth/jwt.ts", "tests/auth/jwt.test.ts"],
+      "isolation": {
+        "mode": "branch",
+        "branch": null,
+        "worktree_path": null
+      },
+      "max_attempts": 2,
+      "verification": {
+        "command": "npm test -- tests/auth/jwt.test.ts",
+        "require_independent_verifier": true
+      },
+      "hitl_gate": null
+    },
+    {
+      "id": "t2-session-guard",
+      "title": "Implement session guard adapter",
+      "depends_on": [],
+      "leases": ["src/auth/session.ts", "tests/auth/session.test.ts"],
+      "isolation": {
+        "mode": "branch",
+        "branch": null,
+        "worktree_path": null
+      },
+      "max_attempts": 2,
+      "verification": {
+        "command": "npm test -- tests/auth/session.test.ts",
+        "require_independent_verifier": true
+      },
+      "hitl_gate": null
+    },
+    {
+      "id": "t3-wire-middleware",
+      "title": "Wire new verifier and guard into HTTP middleware",
+      "depends_on": ["t1-jwt-verifier", "t2-session-guard"],
+      "leases": ["src/middleware/auth.ts", "tests/middleware/auth.test.ts"],
+      "isolation": {
+        "mode": "branch",
+        "branch": null,
+        "worktree_path": null
+      },
+      "max_attempts": 2,
+      "verification": {
+        "command": "npm test -- tests/middleware/auth.test.ts && npm run typecheck",
+        "require_independent_verifier": true
+      },
+      "hitl_gate": {
+        "required_on": "pre_merge",
+        "status": "none",
+        "reason": null
+      }
+    }
+  ]
+}
