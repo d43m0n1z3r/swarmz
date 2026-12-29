@@ -1,48 +1,65 @@
 # Graph Report - swarmz  (2026-12-30)
 
 ## Corpus Check
-- 20 files · ~78,622 words
+- 60 files · ~125,628 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 149 nodes · 484 edges · 8 communities
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.86)
+- 664 nodes · 1661 edges · 20 communities
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `87038937`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Phase 1 Core & State
-- Trackers & Governance
-- CLI Runner & 4 Drivers
-- Live Studio & Plugin
+- H-001: Pre-Phase-1 Kickoff Readiness
+- swarmz.mjs
+- cli-worktree.mjs
 - Second Brain Renderer
-- OSS Research & ADRs
-- Daemon Arcade UI Mockup
-- UI Research & MCP Bridge
+- dag-and-leases.test.mjs
+- types.ts
+- `swarmz` Adaptive Topologies
+- server.mjs
+- main.tsx
+- ui/package.json
+- package.json
+- GraphView.tsx
+- narrator-host.ts
+- createSseTransport
+- LivingWorkspace.tsx
+- KanbanDiffView.tsx
+- compilerOptions
+- gif.ts
+- OverviewStage.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `H-001: Pre-Phase-1 Kickoff Readiness` - 31 edges
 2. `[Unreleased] Changelog Entries` - 25 edges
 3. `README.md Project Overview` - 22 edges
-4. `P1-F02: Single-Writer .swarmz/ State Store` - 19 edges
-5. `P1-F05: CLI Runner & 4 Heterogeneous CLI Drivers` - 17 edges
-6. `ADR-008: Node.js >=20 ESM Core + React/TS/Vite Studio` - 17 edges
-7. `Workstream Status Snapshot` - 17 edges
-8. `P1-F03: DAG Planner, Wave Scheduler & Fault-Domain Isolation` - 15 edges
-9. `P1-F06: Unified swarmz CLI & Phase 1 Test Suite` - 15 edges
-10. `01 Open-Source Swarm Research` - 14 edges
+4. `04 swarmz System Architecture` - 21 edges
+5. `createStudioServer()` - 20 edges
+6. `P1-F02: Single-Writer .swarmz/ State Store` - 19 edges
+7. `createSseTransport()` - 18 edges
+8. `05 Implementation Roadmap` - 18 edges
+9. `mutateState()` - 17 edges
+10. `CliError` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `4. Task State Machine (13 States)` --references--> `propagateFaultDomain()`  [INFERRED]
+  skills/swarmz/references/state-contract.md → scripts/lib/dag.mjs
+- `3. `peer-blackboard`` --references--> `auditDiffAgainstLeases()`  [INFERRED]
+  skills/swarmz/references/topologies.md → scripts/lib/leases.mjs
+- `4. Human Merge Gate & Worktree Preservation` --references--> `archiveRun()`  [INFERRED]
+  skills/swarmz/references/verification-and-safety.md → scripts/lib/state-store.mjs
+- `4. Human Merge Gate & Worktree Preservation` --references--> `removeWorktree()`  [INFERRED]
+  skills/swarmz/references/verification-and-safety.md → scripts/lib/worktree.mjs
 - `Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)` --visualizes_decision--> `ADR-011: Full Daemon Arcade Cabinet & Linux Ops Arcade Bunker`  [INFERRED]
   dev-plan/assets/swarmz-studio-ui-mockup.png → docs/06-decisions-adr.md
-- `[Unreleased] Changelog Entries` --references--> `Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)`  [EXTRACTED]
-  CHANGELOG.md → dev-plan/assets/swarmz-studio-ui-mockup.png
-- `EV-001: Initial Commit & Docs / Dev Plan Validation` --references--> `Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)`  [EXTRACTED]
-  EVIDENCES.md → dev-plan/assets/swarmz-studio-ui-mockup.png
-- `H-001: Pre-Phase-1 Kickoff Readiness` --references--> `Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)`  [EXTRACTED]
-  HANDOFFS.md → dev-plan/assets/swarmz-studio-ui-mockup.png
-- `README.md Project Overview` --references--> `Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit)`  [EXTRACTED]
-  README.md → dev-plan/assets/swarmz-studio-ui-mockup.png
 
 ## Import Cycles
 - None detected.
@@ -56,54 +73,106 @@
 - **Single-Writer .swarmz/ On-Disk State Contract** — docs_04_swarmz_architecture_swarmz_state_contract, docs_04_swarmz_architecture_manifest_json, docs_04_swarmz_architecture_tasks_json, docs_04_swarmz_architecture_events_jsonl, docs_04_swarmz_architecture_control_jsonl, docs_04_swarmz_architecture_agents_json [EXTRACTED 1.00]
 - **Project Operations, Trackers & Second Brain Suite** — state_doc, handoffs_doc, changelog_doc, evidences_doc, agents_bookkeeping, agents_second_brain, scripts_render_second_brain [EXTRACTED 1.00]
 
-## Communities (8 total, 0 thin omitted)
+## Communities (20 total, 0 thin omitted)
 
 ### Community 0 - "Phase 1 Core & State"
-Cohesion: 0.23
-Nodes (22): P1-F01: Repo Scaffold & SKILL.md Pack, P1-F02: Single-Writer .swarmz/ State Store, P1-F03: DAG Planner, Wave Scheduler & Fault-Domain Isolation, P1-F04: File-Lease Engine & Isolated Git Worktree Manager, P1-F05: CLI Runner & 4 Heterogeneous CLI Drivers, P1-F06: Unified swarmz CLI & Phase 1 Test Suite, Phase 1 Plan: Core Skill, .swarmz/ & 4-CLI Runner, .swarmz/ Single-Writer State Protocol (+14 more)
+Cohesion: 0.16
+Nodes (33): P1-F01: Repo Scaffold & SKILL.md Pack, P1-F02: Single-Writer .swarmz/ State Store, P1-F03: DAG Planner, Wave Scheduler & Fault-Domain Isolation, P1-F04: File-Lease Engine & Isolated Git Worktree Manager, P1-F05: CLI Runner & 4 Heterogeneous CLI Drivers, P1-F06: Unified swarmz CLI & Phase 1 Test Suite, .swarmz/ Single-Writer State Protocol, 13-State Task State Machine & Dual Verification Gate (+25 more)
 
-### Community 1 - "Trackers & Governance"
-Cohesion: 0.23
-Nodes (27): bookkeeping Command, commit / commit by batch Command, AGENTS.md Working Rules, release Command, graphify-out/ Manual-Mode Second Brain, README & .gitignore Updates, [Unreleased] Changelog Entries, 24-Feature Master Registry (P1-F01–P4-F06) (+19 more)
+### Community 1 - "H-001: Pre-Phase-1 Kickoff Readiness"
+Cohesion: 0.06
+Nodes (85): bookkeeping Command, commit / commit by batch Command, AGENTS.md Working Rules, release Command, graphify-out/ Manual-Mode Second Brain, README & .gitignore Updates, [Unreleased] Changelog Entries, Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit) (+77 more)
 
-### Community 2 - "CLI Runner & 4 Drivers"
-Cohesion: 0.11
-Nodes (24): gastownhall/gastown & beads, Yeachan-Heo/oh-my-claudecode (OMC), BloopAI/vibe-kanban, 10-Item Failure-Mode Taxonomy, .swarmz/agents/<name>.json, portable-cli-worktree Primary Adapter, .swarmz/control.jsonl Steering Queue, Loopback Daemon (daemon/server.mjs) (+16 more)
+### Community 2 - "swarmz.mjs"
+Cohesion: 0.07
+Nodes (75): buildWorkerPrompt(), getReadyTasks(), appendControl(), appendEvent(), appendEventUnlocked(), archiveRun(), assertSafeId(), atomicWriteJson() (+67 more)
 
-### Community 3 - "Live Studio & Plugin"
-Cohesion: 0.24
-Nodes (17): Zero-Dependency GIF89a Encoder, Sandboxed Narrator Host, P2-F01: Loopback Read-Only Daemon & SSE Push Broker, P2-F02: Studio Shell, Shared SSE Store & Theme Engine, P2-F03: View 1 — Mission-Control Stage & Narrator Host, P2-F04: View 2 — Living Pixel-Workspace, P2-F05: View 3 — Kanban & Diffs + Inspector Drawer, P2-F06: View 4 — Graph, Session Replay & GIF89a Export (+9 more)
+### Community 3 - "cli-worktree.mjs"
+Cohesion: 0.07
+Nodes (42): NARRATOR_MAX_BYTES, createNormalizedEvent(), detectQuotaError(), normalizeUsage(), toNonNegativeInt(), toOptionalCost(), validateDriver(), binaryExists() (+34 more)
 
 ### Community 4 - "Second Brain Renderer"
+Cohesion: 0.27
+Nodes (9): buildHtml(), __dirname, escapeJsonForScript(), __filename, main(), normalizeGraphData(), parseArgs(), readJsonOptional() (+1 more)
+
+### Community 5 - "dag-and-leases.test.mjs"
+Cohesion: 0.09
+Nodes (37): ALLOWED_TRANSITIONS, assertTransition(), cloneTask(), compileTopology(), computeWaves(), DagCycleError, findCyclePath(), dfs() (+29 more)
+
+### Community 6 - "types.ts"
+Cohesion: 0.08
+Nodes (31): Agent, AgentActivity, AgentHandle, AgentUsage, BudgetPolicy, ConnectionState, DiffPage, DirtyCounts (+23 more)
+
+### Community 7 - "`swarmz` Adaptive Topologies"
+Cohesion: 0.05
+Nodes (34): 1. Primary Adapter: `portable-cli-worktree`, 2. Secondary Integration Layer (Phase 4 — Antigravity Plugin), Heterogeneous Role Routing, Optional `tmux` Attach Escape Hatch, `swarmz` Runtime Adapters & CLI Drivers, 1. Role Summary & Recommended Tiers, 2. Worker Brief Template, 3. Independent Verifier Brief Template (+26 more)
+
+### Community 8 - "server.mjs"
+Cohesion: 0.09
+Nodes (34): createEventTailer(), getSeqWindow(), resetInternal(), syncFromDisk(), createStudioServer(), attachSwarmzWatcher(), broadcast(), buildSnapshot() (+26 more)
+
+### Community 9 - "main.tsx"
+Cohesion: 0.11
+Nodes (23): applyHostTokenAliases(), channelToLinear(), getThemeMode(), hslToRgb(), observeHostTokens(), onMediaChange(), parseColorLuminance(), relativeLuminance() (+15 more)
+
+### Community 10 - "ui/package.json"
+Cohesion: 0.10
+Nodes (25): react, react-dom, @types/react, @types/react-dom, typescript, vite, @vitejs/plugin-react, dependencies (+17 more)
+
+### Community 11 - "package.json"
+Cohesion: 0.09
+Nodes (22): bin, swarmz, dependencies, description, engines, node, exports, ./adapters/base (+14 more)
+
+### Community 12 - "GraphView.tsx"
+Cohesion: 0.15
+Nodes (18): triggerGifDownload(), FrameCaptureHandle, SwarmEvent, AXIAL_DIRS, computeAxialSpiralCoords(), computeMentionEdges(), drawHiveFrame(), GraphMode (+10 more)
+
+### Community 13 - "narrator-host.ts"
+Cohesion: 0.16
+Nodes (17): buildSandboxedSrcdoc(), clampString(), isNarratorInboundAllowed(), NARRATOR_CSP, NARRATOR_MAX_BYTES, NarratorFrameHost(), NarratorFrameHostProps, NarratorGateState (+9 more)
+
+### Community 14 - "createSseTransport"
 Cohesion: 0.20
-Nodes (10): EV-002: Initial Graphify Second Brain & Custom UI, buildHtml(), __dirname, escapeJsonForScript(), __filename, main(), normalizeGraphData(), parseArgs() (+2 more)
+Nodes (9): createSseTransport(), connectStream(), emit(), ensureSeqLoaded(), fetchOlderEvents(), loadSnapshot(), scheduleReconnect(), update() (+1 more)
 
-### Community 5 - "OSS Research & ADRs"
-Cohesion: 0.29
-Nodes (10): langchain-ai/langgraph & Studio, geekan/MetaGPT (SOP Artifacts), obra/superpowers (subagent-driven-dev), .swarmz/tasks.json DAG, claim-pool Topology, peer-blackboard Topology, pipeline Topology, spec-verifier Topology (+2 more)
+### Community 15 - "LivingWorkspace.tsx"
+Cohesion: 0.21
+Nodes (11): StudioViewProps, AgentSpriteState, drawBunkerRoom(), getDaemonSprite(), getStationZones(), LivingWorkspace(), renderLivingWorkspaceFrame(), resolveStationForAgent() (+3 more)
 
-### Community 6 - "Daemon Arcade UI Mockup"
-Cohesion: 0.33
-Nodes (8): Swarmz Studio UI Mockup (Daemon Arcade CRT Cockpit), Four Isometric Bunker Stations, Fleet (4) Left Sidebar Rail, Top HUD Header Bar, Inspector & Trusted Steering Drawer, Linux Ops Arcade Bunker Canvas, Daemon Arcade CRT Palette & Aesthetic, Task DAG & Replay Scrubber Panel
+### Community 16 - "KanbanDiffView.tsx"
+Cohesion: 0.21
+Nodes (13): TaskStatus, InspectorDrawer(), classifyTaskColumn(), COLUMNS, KanbanColumnId, KanbanDiffView(), loadDiff(), renderCard() (+5 more)
 
-### Community 7 - "UI Research & MCP Bridge"
-Cohesion: 0.33
-Nodes (9): ParadevAI/Paradev (ex-Superset), 02 Interactive UI Research, Hybrid UI Delivery Architecture, MCP Apps (SEP-1865 / @modelcontextprotocol/ext-apps), NarratorFrameHost Sandboxed Iframe, pixel-agents-hq/pixel-agents, Antigravity swarm_board Sidecar, Thin MCP App Bridge (daemon/mcp-bridge.mjs) (+1 more)
+### Community 17 - "compilerOptions"
+Cohesion: 0.14
+Nodes (13): compilerOptions, isolatedModules, jsx, lib, module, moduleResolution, noEmit, noUncheckedIndexedAccess (+5 more)
+
+### Community 18 - "gif.ts"
+Cohesion: 0.26
+Nodes (9): buildMedianCutPalette(), buildPalette(), encodeGif89a(), GifEncodeOptions, GifFrame, lzwEncode(), nearestColorIndex(), writeSubBlocks() (+1 more)
+
+### Community 19 - "OverviewStage.tsx"
+Cohesion: 0.43
+Nodes (7): getShimmerDelayStyle(), AttentionItem, computeAttentionQueue(), computeProvenanceBadges(), OverviewStage(), renderAgentCard(), statusDotClass()
 
 ## Knowledge Gaps
-- **14 isolated node(s):** `Parallel Sprint Wave Playbook`, `.swarmz/ Single-Writer State Protocol`, `13-State Task State Machine & Dual Verification Gate`, `Sandboxed Narrator Host`, `Zero-Dependency GIF89a Encoder` (+9 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 22 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **14 isolated node(s):** `.swarmz/ Single-Writer State Protocol`, `13-State Task State Machine & Dual Verification Gate`, `CamelCase Protojson Hook Contract`, `12-Gap Analysis Matrix`, `Combine / Adapt / Reject Strategy Matrix` (+9 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 197 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `H-001: Pre-Phase-1 Kickoff Readiness` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `Second Brain Renderer`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?**
-  _High betweenness centrality (0.248) - this node is a cross-community bridge._
-- **What connects `Parallel Sprint Wave Playbook`, `.swarmz/ Single-Writer State Protocol`, `13-State Task State Machine & Dual Verification Gate` to the rest of the system?**
+- **Why does `H-001: Pre-Phase-1 Kickoff Readiness` connect `H-001: Pre-Phase-1 Kickoff Readiness` to `Phase 1 Core & State`, `Second Brain Renderer`?**
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `createStudioServer()` (e.g. with `broadcast()` and `buildSnapshot()`) actually correct?**
+  _`createStudioServer()` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `.swarmz/ Single-Writer State Protocol`, `13-State Task State Machine & Dual Verification Gate`, `CamelCase Protojson Hook Contract` to the rest of the system?**
   _14 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `CLI Runner & 4 Drivers` be split into smaller, more focused modules?**
-  _Cohesion score 0.11231884057971014 - nodes in this community are weakly interconnected._
-- **Why does `README.md Project Overview` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `OSS Research & ADRs`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?**
-  _High betweenness centrality (0.127) - this node is a cross-community bridge._
-- **Why does `[Unreleased] Changelog Entries` connect `Trackers & Governance` to `Phase 1 Core & State`, `CLI Runner & 4 Drivers`, `Live Studio & Plugin`, `Second Brain Renderer`, `Daemon Arcade UI Mockup`, `UI Research & MCP Bridge`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+- **Should `H-001: Pre-Phase-1 Kickoff Readiness` be split into smaller, more focused modules?**
+  _Cohesion score 0.06347962382445141 - nodes in this community are weakly interconnected._
+- **Why does `[Unreleased] Changelog Entries` connect `H-001: Pre-Phase-1 Kickoff Readiness` to `Phase 1 Core & State`, `Second Brain Renderer`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Should `swarmz.mjs` be split into smaller, more focused modules?**
+  _Cohesion score 0.06762897620956963 - nodes in this community are weakly interconnected._
+- **Why does `auditDiffAgainstLeases()` connect `dag-and-leases.test.mjs` to `swarmz.mjs`, `cli-worktree.mjs`, ``swarmz` Adaptive Topologies`, `server.mjs`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
