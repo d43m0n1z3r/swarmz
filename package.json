@@ -20,9 +20,10 @@
   },
   "scripts": {
     "swarmz": "node scripts/swarmz.mjs",
-    "test": "node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs tests/daemon-api.test.mjs",
+    "test": "node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs tests/daemon-api.test.mjs tests/guardrails.test.mjs tests/doctor.test.mjs",
     "test:p1": "node --test tests/state-store.test.mjs tests/dag-and-leases.test.mjs tests/cli-drivers.test.mjs",
-    "test:p2": "node --test tests/daemon-api.test.mjs"
+    "test:p2": "node --test tests/daemon-api.test.mjs",
+    "test:p3": "node --test tests/guardrails.test.mjs tests/daemon-api.test.mjs tests/doctor.test.mjs"
   },
   "dependencies": {}
 }
