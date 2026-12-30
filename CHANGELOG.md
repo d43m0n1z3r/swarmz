@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+### Added
+- **Left `FleetRail` & Bottom `TaskDagStrip` Views:**
+  - `ui/src/views/FleetRail.tsx`: persistent left `FLEET (N)` column with color-coded driver pills (`claude`, `codex`, `gemini`, `opencode`), live status squares, shimmering activity labels, and `wt/<leaf>` / `read-only` / lease tags.
+  - `ui/src/views/TaskDagStrip.tsx`: `TASK DAG & REPLAY` panel docked beneath the Bunker with wave-grouped node cards, dynamic DOM-measured SVG Bezier connectors between `depends_on` edges, 12-segment neon-green replay scrubber, play/pause playback, `LIVE (#seq)` toggle, speed cycle (`0.5×`–`4×`), and real `EXPORT GIF`.
+
+### Changed
+- **Mockup-Matched 3-Column Daemon Arcade Cabinet Redesign:**
+  - Single-row cabinet header in `ui/src/main.tsx` (`SWARMZ`, live run title, pulsing `LIVE` badge, keycap tabs `[1]`–`[4]`, summary pill, gradient budget meter, `[CRT]`/`[HOST]`/`[STL]` theme cycle button).
+  - Viewport-locked 3-column desktop grid in `ui/src/styles/tokens.css` (`224px` Fleet · center workspace · `365px` neon Inspector) keeping both Replay and Steering controls visible above the fold at `1280×800` and `1440×900`, with internal scrolling inside Fleet, Kanban columns, and Inspector `Log`.
+  - Upgraded `ui/src/views/LivingWorkspace.tsx` to 8 tall isometric server racks (4 left + 4 right), 3 animated arcade cabinets, glowing 3D cyan floor junction nodes, and clean selected-only speech bubbles with leader line.
+  - Upgraded `ui/src/views/InspectorDrawer.tsx` with cyan-to-magenta gradient glowing border, auto-selected priority task/agent, real provenance badges, auto-fetched inline diff preview, and docked bottom steering footer (`Steer next turn...`, `Pause`/`Resume`, `Open in tmux`, `Approve Merge`, `▾` popover).
+  - Set default active view to `'workspace'` (`2 OPS BUNKER`) in `ui/src/transport/sse-client.ts` and `ui/src/transport/mcp-client.ts`.
+  - Bumped all version references to `0.2.0` (`package.json`, `ui/package.json`, `plugin.json`, `scripts/swarmz.mjs`, `daemon/mcp-bridge.mjs`, `ui/src/transport/mcp-client.ts`).
+
+### Fixed
+- **Live Browser QA Audit Fixes (verified against `~/Projects/v1/client-portfolio`):**
+  - Fixed negative modulo `TypeError` freezing Bunker `<canvas>` animation (`LivingWorkspace.tsx`).
+  - Fixed infinite `MutationObserver` microtask loop freezing the tab when cycling `[CRT]` → `[HOST]` (`ui/src/lib/theme.ts`).
+  - Fixed `4 GRAPH` Replay `Play` at `4×` (`Even`) resetting timer / freezing tab, auto-stopped playback on `Return to Live`, removed heavy `shadowBlur` and SVG `<line>` glow filter (`GraphView.tsx`).
+  - Fixed React `#310` hook-order crash in `InspectorDrawer.tsx` by moving `latestVerifyEvent` and `verifyOutOfLease` `useMemo` hooks above the early `if (!target)` return.
+  - Fixed `4 GRAPH → DAG Waves` near-black card text contrast (`GraphView.tsx`, `tokens.css`), `Hive Honeycomb` and `Mentions SVG` agent name truncation, and header wrapping.
+  - Removed worktree-only gate in `InspectorDrawer.tsx` so `Checks` displays `verify.log`, `out_of_lease`, `Log:` path, and `repair` status in `lease` mode; formatted `Log` JSON with `JSON.stringify(..., null, 2)`; replaced `seq-<N>` header with `Event #<seq>`; showed copied command in `Open in tmux` notice; removed duplicate `Return to Live` button.
+  - Fixed `3 KANBAN & DIFFS` `5537px` inflated height, added explicit amber `repair` badge and border, and wired `Preview Diff` to also select the task in the Inspector (`KanbanDiffView.tsx`).
+  - Flagged `repair` tasks as tier 2 urgent (`3 urgent`) and hid duplicate desktop Fleet grid in `OverviewStage.tsx`.
+  - Added `events.length` fallback for header `steps` count in `computeBudgetSummary` (`sse-client.ts`).
+  - Fixed `×` close button to collapse the empty 365px Inspector column and `Escape` shortcut to dismiss auto-selected Inspector targets (`main.tsx`, `tokens.css`).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

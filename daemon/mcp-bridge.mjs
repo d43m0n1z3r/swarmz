@@ -264,7 +264,7 @@ export function createSwarmzMcpServer(options = {}) {
   };
 
   const server = new McpServer(
-    { name: 'swarmz_studio', version: '0.1.0' },
+    { name: 'swarmz_studio', version: '0.2.0' },
     { capabilities: { resources: {}, tools: {} } },
   );
 

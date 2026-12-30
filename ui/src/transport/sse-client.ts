@@ -283,7 +283,11 @@ export function deriveStateAtSeq(
   };
 }
 
-export function computeBudgetSummary(manifest: Manifest | null, agents: Agent[]): BudgetSummary {
+export function computeBudgetSummary(
+  manifest: Manifest | null,
+  agents: Agent[],
+  events?: SwarmEvent[],
+): BudgetSummary {
   const totals = manifest?.usage_totals;
   const maxTotalTokens = manifest?.policy?.budget?.max_total_tokens ?? 500000;
   const softWarn = manifest?.policy?.budget?.soft_warn_ratio ?? 0.75;
@@ -292,7 +296,9 @@ export function computeBudgetSummary(manifest: Manifest | null, agents: Agent[])
   const cacheReadTokens = totals?.cache_read_tokens ?? 0;
   const totalTokens = totals?.total_tokens ?? inputTokens + outputTokens + cacheReadTokens;
   const telemetryMode = totals?.telemetry_mode ?? 'steps_only';
-  const totalSteps = agents.reduce((acc, a) => acc + (a.usage?.steps ?? 0), 0);
+  const agentSteps = agents.reduce((acc, a) => acc + (a.usage?.steps ?? 0), 0);
+  const totalSteps =
+    agentSteps > 0 ? agentSteps : telemetryMode === 'steps_only' && events ? events.length : 0;
   const ratio = maxTotalTokens > 0 ? totalTokens / maxTotalTokens : 0;
 
   let level: 'normal' | 'warning' | 'danger' = 'normal';
@@ -349,7 +355,7 @@ export function createSseTransport(baseUrl = ''): StudioTransport & {
     seqWindow: { min_seq: 0, max_seq: 0, has_more: false },
     parseWarnings: [],
     narrator: null,
-    activeView: 'stage',
+    activeView: 'workspace',
     inspectorTarget: null,
     replayCursor: null,
     loadingOlder: false,

@@ -196,30 +196,38 @@ function drawHiveFrame(
       else ctx.lineTo(hx, hy);
     }
     ctx.closePath();
-    ctx.save();
     if (isDark) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 14;
+      ctx.strokeStyle = `${color}44`;
+      ctx.lineWidth = 6;
+      ctx.stroke();
     }
     ctx.fillStyle = isDark ? '#0b1020' : '#ffffff';
     ctx.fill();
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.2;
     ctx.stroke();
-    ctx.restore();
 
     // Progress arc for running/done tasks
-    const progress = task?.status === 'done' ? 1 : task?.status === 'verifying' ? 0.8 : task?.status === 'running' ? 0.45 : 0.1;
-    ctx.strokeStyle = '#39ff88';
+    const progress =
+      task?.status === 'done'
+        ? 1
+        : task?.status === 'verifying'
+          ? 0.8
+          : task?.status === 'running' || task?.status === 'repair'
+            ? 0.55
+            : 0.15;
+    ctx.strokeStyle = task?.status === 'repair' ? '#ffd166' : '#39ff88';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(pos.x, pos.y, hexR * 0.65, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    ctx.arc(pos.x, pos.y, hexR * 0.68, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
     ctx.stroke();
 
     ctx.fillStyle = isDark ? '#e6edf3' : '#1f2328';
-    ctx.font = 'bold 10px Cascadia Mono, Menlo, monospace';
+    const fontSize = agent.name.length > 11 ? 8 : agent.name.length > 9 ? 9 : 10;
+    ctx.font = `bold ${fontSize}px Cascadia Mono, Menlo, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText(agent.name.slice(0, 10), pos.x, pos.y + 3);
+    const maxW = hexR * 1.62;
+    ctx.fillText(agent.name, pos.x, pos.y + 3, maxW);
   });
   ctx.textAlign = 'left';
 }
@@ -245,14 +253,23 @@ export function GraphView({
   const [gifFallbackUrl, setGifFallbackUrl] = useState<string | null>(null);
 
   const hiveCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onSetReplayCursorRef = useRef(onSetReplayCursor);
+  onSetReplayCursorRef.current = onSetReplayCursor;
   const allEvents = snapshot.events;
   const minSeq = snapshot.seqWindow.min_seq || allEvents[0]?.seq || 0;
   const maxSeq = snapshot.seqWindow.max_seq || allEvents[allEvents.length - 1]?.seq || 0;
 
-  // Replay playback timer
+  // Automatically stop playback if user returns to Live externally (e.g. ReplayBanner)
   useEffect(() => {
-    if (!isPlaying || allEvents.length < 2) return;
-    const currentSeq = snapshot.replayCursor ?? minSeq;
+    if (snapshot.replayCursor === null && isPlaying) {
+      setIsPlaying(false);
+    }
+  }, [snapshot.replayCursor, isPlaying]);
+
+  // Replay playback timer (stable ref avoids resetting timer on parent re-renders)
+  useEffect(() => {
+    if (!isPlaying || snapshot.replayCursor === null || allEvents.length < 2) return;
+    const currentSeq = snapshot.replayCursor;
     const idx = allEvents.findIndex((e) => e.seq >= currentSeq);
     if (idx === -1 || idx >= allEvents.length - 1) {
       setIsPlaying(false);
@@ -261,17 +278,17 @@ export function GraphView({
 
     const currEv = allEvents[idx]!;
     const nextEv = allEvents[idx + 1]!;
-    let delayMs = 600 / speed;
+    let delayMs = Math.max(180, 600 / speed);
     if (pacing === 'realtime') {
       const rawDiff = Date.parse(nextEv.ts) - Date.parse(currEv.ts);
-      delayMs = Math.min(2000, Math.max(40, (Number.isFinite(rawDiff) ? rawDiff : 400) / speed));
+      delayMs = Math.min(1200, Math.max(180, (Number.isFinite(rawDiff) ? rawDiff : 400) / speed));
     }
 
     const timer = window.setTimeout(() => {
-      onSetReplayCursor(nextEv.seq);
+      onSetReplayCursorRef.current(nextEv.seq);
     }, delayMs);
     return () => clearTimeout(timer);
-  }, [isPlaying, snapshot.replayCursor, allEvents, minSeq, speed, pacing, onSetReplayCursor]);
+  }, [isPlaying, snapshot.replayCursor, allEvents.length, speed, pacing]);
 
   // Render Hive Canvas
   useEffect(() => {
@@ -399,19 +416,21 @@ export function GraphView({
                         textAlign: 'left',
                         cursor: 'pointer',
                         padding: 8,
+                        color: 'var(--sw-fg)',
+                        font: 'inherit',
                         borderStyle: t.status === 'blocked_upstream' ? 'dashed' : 'solid',
                         borderColor:
                           t.status === 'done'
                             ? 'var(--sw-success)'
                             : t.status === 'failed' || t.status === 'blocked_upstream'
                               ? 'var(--sw-danger)'
-                              : t.status === 'hitl_gate'
+                              : t.status === 'hitl_gate' || t.status === 'repair'
                                 ? 'var(--sw-warning)'
                                 : 'var(--sw-border)',
                       }}
                       onClick={() => onSelectInspector({ kind: 'task', id: t.id, highlightSeq: t.last_seq ?? undefined })}
                     >
-                      <div style={{ fontWeight: 700, fontSize: 12 }}>{t.id}</div>
+                      <div style={{ fontWeight: 700, fontSize: 12, color: 'var(--sw-fg)' }}>{t.id}</div>
                       <div style={{ fontSize: 11, color: 'var(--sw-muted-fg)' }}>{t.title}</div>
                       <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
                         <span className="sw-pill">{t.status}</span>
@@ -476,24 +495,26 @@ export function GraphView({
                     strokeWidth={Math.min(4, 1.2 + edge.count * 0.6)}
                     strokeDasharray={edge.isBroadcast ? '4 4' : undefined}
                     markerEnd="url(#sw-arrow)"
-                    filter="url(#sw-glow)"
                   />
                 </g>
               );
             })}
-            {mentionGraph.nodes.map((node) => (
-              <g
-                key={node.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => onSelectInspector({ kind: 'agent', id: node.id })}
-              >
-                <circle cx={node.x} cy={node.y} r={30} fill="rgba(0, 229, 255, 0.08)" />
-                <circle cx={node.x} cy={node.y} r={24} fill="var(--sw-panel-2, #101829)" stroke="#00e5ff" strokeWidth={2} filter="url(#sw-glow)" />
-                <text x={node.x} y={node.y + 4} textAnchor="middle" fill="var(--sw-fg)" fontSize={10} fontWeight="bold">
-                  {node.id.slice(0, 10)}
-                </text>
-              </g>
-            ))}
+            {mentionGraph.nodes.map((node) => {
+              const radius = Math.max(26, Math.min(44, node.id.length * 3.8 + 8));
+              return (
+                <g
+                  key={node.id}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => onSelectInspector({ kind: 'agent', id: node.id })}
+                >
+                  <circle cx={node.x} cy={node.y} r={radius + 6} fill="rgba(0, 229, 255, 0.08)" />
+                  <circle cx={node.x} cy={node.y} r={radius} fill="var(--sw-panel-2, #101829)" stroke="#00e5ff" strokeWidth={2} />
+                  <text x={node.x} y={node.y + 4} textAnchor="middle" fill="var(--sw-fg)" fontSize={node.id.length > 10 ? 9 : 10} fontWeight="bold">
+                    {node.id}
+                  </text>
+                </g>
+              );
+            })}
           </svg>
         )}
       </div>
@@ -510,7 +531,12 @@ export function GraphView({
           setIsPlaying(false);
           onSetReplayCursor(seq);
         }}
-        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onTogglePlay={() => {
+          if (!isPlaying && snapshot.replayCursor === null && allEvents.length >= 2) {
+            onSetReplayCursor(minSeq);
+          }
+          setIsPlaying((p) => !p);
+        }}
         onSetSpeed={setSpeed}
         onSetPacing={setPacing}
         exportSource={exportSource}

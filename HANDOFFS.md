@@ -2,10 +2,43 @@
 
 ---
 
+## `H-005` — `v0.2.0` Released (Mockup-Matched 3-Column Studio & Full Browser QA)
+
+- **Date:** `2026-12-30`
+- **Status:** **verified** (`v0.2.0` released; `98/98` tests, `11 pass, 1 warn, 0 fail` doctor, live browser QA verified)
+- **Owner:** Released on `main`
+- **Current Branch:** `main` (base commit: `edbf3a9`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
+
+### Completed & Verified (Added in `v0.2.0`)
+1. **Mockup-Matched 3-Column Daemon Arcade Cabinet UI/UX:**
+   - Single-row header with `SWARMZ` badge, live run title, pulsing status pill, 4 keycap tabs (`[1] STAGE`, `[2] OPS BUNKER`, `[3] KANBAN & DIFFS`, `[4] GRAPH`), summary pill, gradient budget meter (`steps` fallback when `telemetry_mode === 'steps_only'`), and `[CRT]`/`[HOST]`/`[STL]` theme cycle button ([`ui/src/main.tsx`](ui/src/main.tsx), [`ui/src/styles/tokens.css`](ui/src/styles/tokens.css)).
+   - New persistent left [`ui/src/views/FleetRail.tsx`](ui/src/views/FleetRail.tsx) (`driver` color pills, live square status dot, shimmering activity, `wt/<leaf>`/`read-only`/lease tag).
+   - New [`ui/src/views/TaskDagStrip.tsx`](ui/src/views/TaskDagStrip.tsx) docked below the Bunker (real wave columns, DOM-measured SVG Bezier connectors, 12-segment neon-green replay bar, `LIVE (#seq)`, speed cycle, real `EXPORT GIF`).
+   - Upgraded [`ui/src/views/LivingWorkspace.tsx`](ui/src/views/LivingWorkspace.tsx) (8 tall server racks, 3 arcade cabinets, glowing 3D cyan floor junction nodes, non-overlapping selected-only speech bubble with leader line, flicker-free `stateRef`/`phaseStartRef` loop).
+   - Upgraded [`ui/src/views/InspectorDrawer.tsx`](ui/src/views/InspectorDrawer.tsx) (cyan-to-magenta neon border frame, real provenance badges, auto-fetched inline diff preview & `verify.log` in `Checks` even in `lease` mode, docked `Steer next turn...` / `Pause` / `Open in tmux` / `Approve Merge` / `▾` steering footer).
+   - Default active view set to `'workspace'` (`2 OPS BUNKER`) in `sse-client.ts` and `mcp-client.ts`.
+   - Aligned all 6 version references to `0.2.0` (`package.json`, `ui/package.json`, `plugin.json`, `scripts/swarmz.mjs`, `daemon/mcp-bridge.mjs`, `ui/src/transport/mcp-client.ts`).
+2. **Full Live Browser QA Against `~/Projects/v1/client-portfolio` (All Bugs Fixed & Re-Verified):**
+   - Fixed negative modulo `TypeError` freezing Bunker canvas animation.
+   - Fixed infinite `MutationObserver` microtask freeze when cycling `[CRT]` → `[HOST]` in [`ui/src/lib/theme.ts`](ui/src/lib/theme.ts).
+   - Fixed `4 GRAPH` Replay `Play` at `4×` (`Even`) timer reset / hang + auto-stopped playback on `Return to Live`.
+   - Fixed React `#310` hook-order error in `InspectorDrawer.tsx`.
+   - Fixed `DAG Waves` dark-on-dark button contrast, `Hive Honeycomb` & `Mentions SVG` label truncation, `Kanban` `repair` badge + `Preview Diff` selection + `5537px` height inflation, viewport-locked above-the-fold Replay & Steering at `1280×800` & `1440×900`, `1 STAGE` duplicate Fleet grid & urgent `Repair` queue, `Event #<seq>` header, pretty-printed `Log` JSON, `Open in tmux` copied-command toast, `×` collapse to 2 columns, and `Escape` closing auto-selected Inspector targets.
+
+### Exact Next Steps
+1. Release `v0.2.0` is published via annotated tag `v0.2.0` and GitHub Releases; future work begins under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
+2. Note: `doctor.mjs` shows 1 expected warning on a fresh checkout (`swarmz-state-dir: .swarmz/ not yet listed in .git/info/exclude`) until `swarmz init` is run; CLI driver `gemini` is not currently installed on `PATH` (detected: `claude, codex, opencode, tmux`).
+
+### Blockers & Open Questions
+- **Blockers:** None.
+- **Open Decisions:** None (`ADR-001`–`ADR-011` are locked).
+
+---
+
 ## `H-004` — `v0.1.0` Released (Phases 1–4 Complete & Real-User Verified)
 
 - **Date:** `2026-12-30`
-- **Status:** **verified** (`v0.1.0` released; all 24 features `P1-F01`–`P4-F06` complete and tested)
+- **Status:** **verified** (completed; superseded by `H-005`)
 - **Owner:** Released on `main`
 - **Current Branch:** `main` (base commit: `1f56ecf`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
 

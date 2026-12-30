@@ -91,7 +91,17 @@ export function computeAttentionQueue(
         seq: t.last_seq,
         severity: 'primary',
       });
-    } else if (t.status === 'running' || t.status === 'claimed' || t.status === 'repair') {
+    } else if (t.status === 'repair') {
+      items.push({
+        tier: 2,
+        label: 'Repair',
+        targetKind: 'task',
+        targetId: t.id,
+        detail: `${t.id}: ${t.title}`,
+        seq: t.last_seq,
+        severity: 'warning',
+      });
+    } else if (t.status === 'running' || t.status === 'claimed') {
       items.push({
         tier: 4,
         label: 'Active',
@@ -408,8 +418,8 @@ export function OverviewStage({
         )}
       </section>
 
-      {/* Fleet Cards */}
-      <section aria-label="Fleet">
+      {/* Fleet Cards (hidden on desktop where persistent left FleetRail is visible) */}
+      <section className="sw-stage-fleet-mobile" aria-label="Fleet">
         <div className="sw-header-row" style={{ marginBottom: 8 }}>
           <strong>Fleet ({activeAgents.length})</strong>
           {sortedAgents.retired.length > 0 && (

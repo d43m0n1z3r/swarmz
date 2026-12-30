@@ -1,7 +1,7 @@
 {
   "name": "swarmz",
   "displayName": "Swarmz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Adaptive multi-agent swarm orchestration with durable .swarmz/ state, file-lease isolation, verification gates, and Swarmz Live Studio.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

@@ -114,7 +114,7 @@ export function createMcpClient(opts: {
     seqWindow: { min_seq: 0, max_seq: 0, has_more: false },
     parseWarnings: [],
     narrator: null,
-    activeView: 'stage',
+    activeView: 'workspace',
     inspectorTarget: null,
     replayCursor: null,
     loadingOlder: false,
@@ -243,7 +243,7 @@ export function createMcpClient(opts: {
       if (!stopped) return;
       stopped = false;
 
-      const instance = new App({ name: 'Swarmz Live Studio', version: '0.1.0' }, {});
+      const instance = new App({ name: 'Swarmz Live Studio', version: '0.2.0' }, {});
       app = instance;
 
       // Register ALL handlers synchronously BEFORE calling app.connect()

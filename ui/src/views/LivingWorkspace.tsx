@@ -551,14 +551,16 @@ function drawIsometricBunker(
     pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
 
-    // Animated packet dot traveling along polyline
+    // Animated packet dot traveling along polyline (safe modulo for negative phase)
     const segs = pts.length - 1;
     if (segs > 0) {
-      const prog = ((pulsePhase * 0.75 + offset) % 1) * segs;
-      const si = Math.min(segs - 1, Math.floor(prog));
+      const norm = (((pulsePhase * 0.75 + offset) % 1) + 1) % 1;
+      const prog = norm * segs;
+      const si = Math.max(0, Math.min(segs - 1, Math.floor(prog)));
       const frac = prog - si;
-      const a = pts[si]!;
-      const b = pts[si + 1]!;
+      const a = pts[si];
+      const b = pts[si + 1];
+      if (!a || !b) return;
       const px = a.x + (b.x - a.x) * frac;
       const py = a.y + (b.y - a.y) * frac;
       ctx.fillStyle = `${color}55`;
@@ -586,39 +588,87 @@ function drawIsometricBunker(
   ctx.fill();
   ctx.stroke();
 
-  // Isometric server racks along left back wall (u = 0.02)
+  // 4 Tall Isometric Server Racks along LEFT back wall (u = 0.015)
   const blinkTick = Math.floor(pulsePhase * 5);
   const ledColors = ['#39ff88', '#00e5ff', '#ff2a6d', '#ffd166'];
-  for (let i = 0; i < 3; i++) {
-    const v = 0.14 + i * 0.14;
+  for (let i = 0; i < 4; i++) {
+    const v = 0.14 + i * 0.135;
     drawIsoBox(
       ctx,
       iso,
       0.015,
       v,
-      0.06,
-      0.10,
+      0.065,
+      0.105,
       0,
-      46,
+      58,
       isDark ? '#1a253d' : '#94a3b8',
       isDark ? '#111a2e' : '#64748b',
       isDark ? '#0c1324' : '#475569',
-      isDark ? '#28395e' : '#334155',
+      isDark ? '#2d406b' : '#334155',
+    );
+    // Top ventilation bezel
+    drawIsoBox(
+      ctx,
+      iso,
+      0.025,
+      v + 0.015,
+      0.045,
+      0.075,
+      58,
+      3,
+      isDark ? '#253554' : '#cbd5e1',
+      isDark ? '#121d33' : '#64748b',
+      isDark ? '#0b1222' : '#475569',
     );
     // Blinking LED rows on right-facing front face
-    for (let row = 0; row < 4; row++) {
-      const lp = iso(0.077, v + 0.025 + (row % 2) * 0.04, 10 + row * 9);
+    for (let row = 0; row < 5; row++) {
+      const lp = iso(0.082, v + 0.022 + (row % 2) * 0.042, 10 + row * 9);
       const col = ledColors[(i + row + blinkTick) % ledColors.length]!;
       ctx.fillStyle = (blinkTick + i + row) % 3 === 0 ? '#1b273d' : col;
       ctx.fillRect(Math.round(lp.x - 2), Math.round(lp.y - 2), 4, 3);
     }
   }
 
-  // Retro arcade cabinets along right back wall (v = 0.015)
-  const cabAccents = ['#ff2a6d', '#00e5ff', '#8b5cf6'];
+  // 3 Retro Arcade Cabinets along back-left corner of right wall (v = 0.015)
+  const cabAccents = ['#8b5cf6', '#00e5ff', '#ff2a6d'];
   for (let i = 0; i < 3; i++) {
-    const u = 0.56 + i * 0.12;
+    const u = 0.14 + i * 0.115;
     const accent = cabAccents[i]!;
+    drawIsoBox(
+      ctx,
+      iso,
+      u,
+      0.015,
+      0.095,
+      0.07,
+      0,
+      46,
+      isDark ? '#242042' : '#cbd5e1',
+      isDark ? '#171530' : '#94a3b8',
+      isDark ? '#101024' : '#64748b',
+      isDark ? `${accent}99` : '#475569',
+    );
+    // Marquee glow bar
+    const mq = iso(u + 0.048, 0.087, 38);
+    ctx.fillStyle = accent;
+    ctx.fillRect(Math.round(mq.x - 9), Math.round(mq.y - 3), 18, 4.5);
+    // Animated CRT screen face
+    const sc = iso(u + 0.048, 0.087, 25);
+    ctx.fillStyle = isDark ? '#050f1a' : '#1e293b';
+    ctx.fillRect(Math.round(sc.x - 8), Math.round(sc.y - 6), 16, 11);
+    const barW = 4 + ((blinkTick * 3 + i * 5) % 10);
+    ctx.fillStyle = accent;
+    ctx.fillRect(Math.round(sc.x - 6), Math.round(sc.y - 3), barW, 2);
+    ctx.fillStyle = '#39ff88';
+    ctx.fillRect(Math.round(sc.x - 6), Math.round(sc.y), Math.max(3, 12 - barW), 2);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(Math.round(sc.x - 4 + (blinkTick % 7)), Math.round(sc.y + 3), 2, 1.5);
+  }
+
+  // 4 Tall Isometric Server Racks along RIGHT back wall (v = 0.015)
+  for (let i = 0; i < 4; i++) {
+    const u = 0.51 + i * 0.115;
     drawIsoBox(
       ctx,
       iso,
@@ -627,45 +677,56 @@ function drawIsometricBunker(
       0.09,
       0.065,
       0,
-      42,
-      isDark ? '#1f1d38' : '#cbd5e1',
-      isDark ? '#15152b' : '#94a3b8',
-      isDark ? '#0f1022' : '#64748b',
-      isDark ? '#2e2b54' : '#475569',
+      58,
+      isDark ? '#1a253d' : '#94a3b8',
+      isDark ? '#111a2e' : '#64748b',
+      isDark ? '#0c1324' : '#475569',
+      isDark ? '#2d406b' : '#334155',
     );
-    // Marquee glow bar
-    const mq = iso(u + 0.045, 0.082, 34);
-    ctx.fillStyle = accent;
-    ctx.fillRect(Math.round(mq.x - 8), Math.round(mq.y - 3), 16, 4);
-    // Animated CRT screen face
-    const sc = iso(u + 0.045, 0.082, 22);
-    ctx.fillStyle = isDark ? '#06111c' : '#1e293b';
-    ctx.fillRect(Math.round(sc.x - 7), Math.round(sc.y - 5), 14, 10);
-    const barW = 4 + ((blinkTick * 3 + i * 5) % 9);
-    ctx.fillStyle = accent;
-    ctx.fillRect(Math.round(sc.x - 5), Math.round(sc.y - 2), barW, 2);
-    ctx.fillStyle = '#39ff88';
-    ctx.fillRect(Math.round(sc.x - 5), Math.round(sc.y + 1), Math.max(3, 10 - barW), 2);
+    drawIsoBox(
+      ctx,
+      iso,
+      u + 0.012,
+      0.025,
+      0.065,
+      0.045,
+      58,
+      3,
+      isDark ? '#253554' : '#cbd5e1',
+      isDark ? '#121d33' : '#64748b',
+      isDark ? '#0b1222' : '#475569',
+    );
+    for (let row = 0; row < 5; row++) {
+      const lp = iso(u + 0.025 + (row % 2) * 0.036, 0.082, 10 + row * 9);
+      const col = ledColors[(i * 2 + row + blinkTick) % ledColors.length]!;
+      ctx.fillStyle = (blinkTick + i + row) % 4 === 0 ? '#1b273d' : col;
+      ctx.fillRect(Math.round(lp.x - 2), Math.round(lp.y - 2), 4, 3);
+    }
   }
 
-  // Right-wall server rack accent
-  drawIsoBox(
-    ctx,
-    iso,
-    0.16,
-    0.015,
-    0.08,
-    0.055,
-    0,
-    40,
-    isDark ? '#18243c' : '#94a3b8',
-    isDark ? '#0f182c' : '#64748b',
-    isDark ? '#0a1120' : '#475569',
-    isDark ? '#273a60' : '#334155',
-  );
-  const topLed = iso(0.20, 0.072, 26);
-  ctx.fillStyle = blinkTick % 2 === 0 ? '#39ff88' : '#00e5ff';
-  ctx.fillRect(Math.round(topLed.x - 4), Math.round(topLed.y - 2), 8, 3);
+  // Glowing 3D cyan junction nodes on the bunker floor
+  const nodeCoords: Array<[number, number]> = [
+    [0.24, 0.52],
+    [0.48, 0.72],
+    [0.50, 0.36],
+    [0.72, 0.54],
+  ];
+  for (const [nu, nv] of nodeCoords) {
+    drawIsoBox(
+      ctx,
+      iso,
+      nu - 0.018,
+      nv - 0.018,
+      0.036,
+      0.036,
+      0,
+      5,
+      isDark ? '#7cf7ff' : '#38bdf8',
+      isDark ? '#00b4cc' : '#0284c7',
+      isDark ? '#007d91' : '#0369a1',
+      isDark ? '#00e5ff' : '#0284c7',
+    );
+  }
 
   // ── 4 Sculpted Isometric Workstations ──
   // 1) CODING DESK (left)
@@ -876,7 +937,7 @@ function drawAgentEntities(
     ctx.fillStyle = isDark ? '#e6edf3' : '#0f172a';
     ctx.fillText(labelText, px + 13, py + 11);
 
-    // Speech / Activity bubble
+    // Speech / Activity bubble: show full bubble ONLY for selected agent to prevent overlap
     let speechText: string | null = null;
     let speechSeq: number | null = null;
     if (lastEv && (lastEv.type === 'board_post' || lastEv.type === 'stall_alert')) {
@@ -893,25 +954,32 @@ function drawAgentEntities(
       speechSeq = agent.last_seq ?? lastEv?.seq ?? null;
     }
 
-    if (speechText) {
+    if (speechText && isSelected) {
       ctx.font = '10px Cascadia Mono, Menlo, Consolas, monospace';
-      const display = speechSeq && lastEv?.type === 'board_post' ? `#${speechSeq} ${speechText}` : speechText;
-      const bw = Math.min(184, Math.max(60, ctx.measureText(display).width + 14));
-      const bx = Math.round(Math.max(6, Math.min(width - bw - 6, x - bw / 2)));
-      const by = Math.round(Math.max(6, drawY - 19));
+      const display = speechSeq ? `#${speechSeq} ${speechText}` : speechText;
+      const bw = Math.min(200, Math.max(64, ctx.measureText(display).width + 14));
+      const bx = Math.round(Math.max(8, Math.min(width - bw - 8, x - bw / 2)));
+      const by = Math.round(Math.max(8, drawY - 26));
+      // Subtle stem line connecting bubble to selected daemon
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, by + 18);
+      ctx.lineTo(x, drawY + 2);
+      ctx.stroke();
       drawRoundedPill(
         ctx,
         bx,
         by,
         bw,
-        17,
+        18,
         4,
-        isDark ? 'rgba(11, 16, 30, 0.92)' : 'rgba(255, 255, 255, 0.96)',
-        `${accent}cc`,
+        isDark ? 'rgba(11, 16, 30, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+        accent,
       );
       ctx.fillStyle = isDark ? '#e6edf3' : '#0f172a';
       ctx.textAlign = 'center';
-      ctx.fillText(display.slice(0, 28), bx + bw / 2, by + 11.5);
+      ctx.fillText(display.slice(0, 30), bx + bw / 2, by + 12.5);
       ctx.textAlign = 'left';
     }
 
@@ -977,7 +1045,7 @@ export function LivingWorkspace({
   const motionRef = useRef<Map<string, AgentMotionState>>(new Map());
   const particlesRef = useRef<Particle[]>([]);
   const phaseStartRef = useRef<number>(performance.now());
-  const [size, setSize] = useState({ width: 760, height: 460 });
+  const [size, setSize] = useState({ width: 720, height: 360 });
   const [hovered, setHovered] = useState<AgentSpriteState | null>(null);
 
   const selectedAgentName =
@@ -1032,7 +1100,7 @@ export function LivingWorkspace({
       const rect = entries[0]?.contentRect;
       if (rect && rect.width > 0) {
         const w = Math.floor(rect.width);
-        const h = w < 480 ? 380 : 460;
+        const h = w < 480 ? 300 : 340;
         setSize((prev) => (Math.abs(prev.width - w) < 2 && prev.height === h ? prev : { width: w, height: h }));
       }
     });
@@ -1148,7 +1216,7 @@ export function LivingWorkspace({
     };
 
     syncMotion();
-    drawFrame((performance.now() - phaseStartRef.current) / 2200);
+    drawFrame(Math.max(0, performance.now() - phaseStartRef.current) / 2200);
 
     // Pause animation only on reduced-motion or replay mode
     if (reducedMotion || isReplayMode) {
@@ -1258,7 +1326,7 @@ export function LivingWorkspace({
       }
       particlesRef.current = nextParticles.slice(-60);
 
-      drawFrame((now - phaseStartRef.current) / 2200);
+      drawFrame(Math.max(0, now - phaseStartRef.current) / 2200);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -1293,161 +1361,80 @@ export function LivingWorkspace({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="sw-header-row">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <strong style={{ letterSpacing: '0.04em' }}>LINUX OPS ARCADE BUNKER</strong>
-          <span className="sw-pill">{activeAgents.length} agents</span>
-        </div>
-        <span className={`sw-pill ${hasActiveAgents ? 'sw-pill-success' : ''}`}>
+    <section className="sw-panel sw-bunker-panel" aria-label="Linux Ops Arcade Bunker">
+      <div className="sw-panel-header">
+        <span>LINUX OPS ARCADE BUNKER</span>
+        <span className={`sw-bunker-status ${hasActiveAgents ? 'is-active' : ''}`}>
           <span
             className={`sw-dot ${hasActiveAgents ? 'sw-dot-success sw-dot-pulse' : ''}`}
           />
-          {hasActiveAgents ? 'Active Telemetry' : 'Standby'}
+          {hasActiveAgents ? `${activeAgents.length} live` : `${activeAgents.length} standby`}
         </span>
       </div>
 
-      <div className="sw-bunker-layout">
-        {/* Sleek Left Fleet Roster Rail */}
-        <aside className="sw-fleet-rail" aria-label="Fleet Roster">
-          <div className="sw-fleet-rail-title">FLEET ({activeAgents.length})</div>
-          {activeAgents.length === 0 ? (
-            <div style={{ color: 'var(--sw-muted-fg)', fontSize: 11, padding: 8 }}>
-              No active daemons yet.
-            </div>
-          ) : (
-            activeAgents.map((agent) => {
-              const task = agent.current_task_id
-                ? activeTasks.find((t) => t.id === agent.current_task_id) ?? null
-                : null;
-              const station = resolveStationForAgent(agent, task, null);
-              const isActive = ACTIVE_AGENT_STATUSES.has(agent.status);
-              const isSel = selectedAgentName === agent.name;
-              const accent = STATION_ACCENTS[station];
-              const driver = agent.handle?.driver ?? agent.handle?.adapter ?? 'cli';
-              return (
-                <button
-                  key={agent.name}
-                  className={`sw-fleet-item ${isSel ? 'is-selected' : ''}`}
-                  style={{ borderLeftColor: accent }}
-                  aria-label={`Inspect ${agent.name} (${agent.status})`}
-                  onClick={() =>
-                    onSelectInspector({
-                      kind: 'agent',
-                      id: agent.name,
-                      highlightSeq: agent.last_seq ?? undefined,
-                    })
-                  }
-                >
-                  <div className="sw-header-row" style={{ width: '100%' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <span
-                        className={`sw-dot ${isActive ? 'sw-dot-success sw-dot-pulse' : ''}`}
-                        style={!isActive ? { background: accent } : undefined}
-                      />
-                      <strong style={{ fontSize: 12 }}>{agent.name}</strong>
-                    </span>
-                    <span className="sw-pill" style={{ fontSize: 9, padding: '1px 5px' }}>
-                      {driver}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: 'var(--sw-muted-fg)',
-                      textAlign: 'left',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      width: '100%',
-                    }}
-                  >
-                    {agent.activity?.label ?? agent.status}
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      width: '100%',
-                      fontSize: 10,
-                      color: accent,
-                    }}
-                  >
-                    <span>{STATION_LABELS[station]}</span>
-                    {agent.last_seq ? <span>#{agent.last_seq}</span> : null}
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </aside>
-
-        {/* Isometric Canvas Stage */}
-        <div ref={containerRef} className="sw-bunker-canvas-wrap">
-          <canvas
-            ref={canvasRef}
+      {/* Isometric Canvas Stage */}
+      <div ref={containerRef} className="sw-bunker-canvas-wrap">
+        <canvas
+          ref={canvasRef}
+          style={{
+            display: 'block',
+            width: size.width,
+            height: size.height,
+            cursor: hovered ? 'pointer' : 'default',
+          }}
+          onPointerMove={(e) => {
+            const hit = hitTest(e.clientX, e.clientY);
+            setHovered((prev) => (prev?.name === hit?.name ? prev : hit));
+          }}
+          onPointerLeave={() => setHovered(null)}
+          onClick={(e) => {
+            const hit = hitTest(e.clientX, e.clientY);
+            if (hit) {
+              onSelectInspector({
+                kind: 'agent',
+                id: hit.name,
+                highlightSeq: hit.lastSeq ?? undefined,
+              });
+            }
+          }}
+        />
+        {hovered && (
+          <div
+            className="sw-card"
             style={{
-              display: 'block',
-              width: size.width,
-              height: size.height,
-              borderRadius: 4,
-              cursor: hovered ? 'pointer' : 'default',
+              position: 'absolute',
+              left: Math.min(hovered.x + 42, Math.max(8, size.width - 220)),
+              top: Math.max(8, hovered.y - 10),
+              padding: '7px 10px',
+              pointerEvents: 'none',
+              fontSize: 11,
+              zIndex: 10,
+              borderColor: STATION_ACCENTS[hovered.station],
+              boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
             }}
-            onPointerMove={(e) => {
-              const hit = hitTest(e.clientX, e.clientY);
-              setHovered((prev) => (prev?.name === hit?.name ? prev : hit));
-            }}
-            onPointerLeave={() => setHovered(null)}
-            onClick={(e) => {
-              const hit = hitTest(e.clientX, e.clientY);
-              if (hit) {
-                onSelectInspector({
-                  kind: 'agent',
-                  id: hit.name,
-                  highlightSeq: hit.lastSeq ?? undefined,
-                });
-              }
-            }}
-          />
-          {hovered && (
-            <div
-              className="sw-card"
-              style={{
-                position: 'absolute',
-                left: Math.min(hovered.x + 42, Math.max(8, size.width - 220)),
-                top: Math.max(8, hovered.y - 10),
-                padding: '7px 10px',
-                pointerEvents: 'none',
-                fontSize: 11,
-                zIndex: 10,
-                borderColor: STATION_ACCENTS[hovered.station],
-                boxShadow: '0 8px 24px rgba(0,0,0,0.55)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <strong>{hovered.name}</strong>
-                <span className="sw-pill" style={{ fontSize: 9 }}>
-                  {hovered.role}
-                </span>
-              </div>
-              <div style={{ color: STATION_ACCENTS[hovered.station], fontSize: 10 }}>
-                {STATION_LABELS[hovered.station]}
-              </div>
-              <div style={{ marginTop: 2 }}>{hovered.activeStep}</div>
-              {hovered.speechSeq && (
-                <button
-                  className="sw-seq-pill"
-                  style={{ marginTop: 4 }}
-                  onClick={() => onJumpToSeq(hovered.speechSeq!)}
-                >
-                  #{hovered.speechSeq}
-                </button>
-              )}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <strong>{hovered.name}</strong>
+              <span className="sw-pill" style={{ fontSize: 9 }}>
+                {hovered.role}
+              </span>
             </div>
-          )}
-        </div>
+            <div style={{ color: STATION_ACCENTS[hovered.station], fontSize: 10 }}>
+              {STATION_LABELS[hovered.station]}
+            </div>
+            <div style={{ marginTop: 2 }}>{hovered.activeStep}</div>
+            {hovered.speechSeq && (
+              <button
+                className="sw-seq-pill"
+                style={{ marginTop: 4 }}
+                onClick={() => onJumpToSeq(hovered.speechSeq!)}
+              >
+                #{hovered.speechSeq}
+              </button>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

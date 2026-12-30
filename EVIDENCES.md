@@ -109,3 +109,22 @@
   - `npm --prefix ui run build:mcp` (`tsc --noEmit && vite build --mode mcp`): passed (`exit 0`, `1.42s`, `245 modules`):
     - `ui/dist/mcp/app.html` (renamed from `index.html` **`575.11 kB`** / `gzip: 168.40 kB`): **`561.6 KiB`** self-contained.
   - `node scripts/doctor.mjs --check-plugin --check-bundle`: passed (`exit 0`) — **`Summary: 11 pass, 1 warn, 0 fail`** (expected `swarmz-state-dir` warning until `swarmz init` runs).
+
+## `EV-008` — `v0.2.0` Release & Live Browser QA Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `edbf3a9` (`main`) → tagged `v0.2.0`
+- **Version Alignment:** `package.json` `0.2.0` · `ui/package.json` `0.2.0` · `plugin.json` `0.2.0` · `scripts/swarmz.mjs` `0.2.0` · `daemon/mcp-bridge.mjs` `0.2.0` · `ui/src/transport/mcp-client.ts` `0.2.0`
+- **Checks Run & Observed Results:**
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `2.51s`, `247 modules`):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-B3lBj6bO.css`: **`28.96 kB`** (`gzip: 5.79 kB`)
+    - `ui/dist/web/assets/index-BTiERXdM.js`: **`569.92 kB`** (`gzip: 168.38 kB`)
+  - `npm --prefix ui run build:mcp` (`tsc --noEmit && vite build --mode mcp`): passed (`exit 0`, `2.58s`, `247 modules`):
+    - `ui/dist/mcp/app.html` (renamed from `index.html` **`603.96 kB`** / `gzip: 174.96 kB`): **`589.8 KiB`** self-contained.
+  - `npm test` (`node --test tests/*.test.mjs`):
+    - **`tests 98` · `suites 0` · `pass 98` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 5437.876606`** (`exit 0`)
+  - `node scripts/doctor.mjs --check-plugin --check-bundle`: passed (`exit 0`) — **`Summary: 11 pass, 1 warn, 0 fail`** (expected `swarmz-state-dir` warning until `swarmz init` runs).
+  - **Live Browser QA (`~/Projects/v1/client-portfolio`, `run_20261229210437_d43389`, 37 events, `lease` mode, no mutations):**
+    - Zero console/React errors, all HTTP requests `200`.
+    - Confirmed live Bunker animation, non-overlapping selected-only speech bubble with leader line, above-the-fold Replay & Steering (`1280×800` & `1440×900`), `Open in tmux` command notice, segment `3/12` replay lock + `LIVE (#8)`, `Checks` (`verify.log`, `out_of_lease`, `repair`), `Log` pretty-printed JSON, `1 STAGE` (`3 urgent`, no duplicate desktop Fleet, `Event #30`), `3 KANBAN` (`repair` badges, `Preview Diff`), `4 GRAPH` (`DAG Waves` readable light text, full `Mentions SVG` & `Hive Honeycomb` names, Replay `Play` `4×` `Even` `#1 → #10 → #21 → #22` + `Return to Live` resetting `Pause → Play`), `37 steps` header, `[CRT]` → `[HOST]` → `[STL]` → `[CRT]` theme cycle without freeze, and keyboard shortcuts `1`, `2`, `3`, `4`, and `Escape` collapsing the auto-selected Inspector to 2 columns.

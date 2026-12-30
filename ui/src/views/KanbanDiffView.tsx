@@ -247,14 +247,15 @@ export function KanbanDiffView({
     }
   };
 
-  const togglePreview = (taskId: string) => {
-    if (expandedTaskId === taskId) {
+  const togglePreview = (task: Task) => {
+    onSelectInspector({ kind: 'task', id: task.id, highlightSeq: task.last_seq ?? undefined });
+    if (expandedTaskId === task.id) {
       setExpandedTaskId(null);
       return;
     }
-    setExpandedTaskId(taskId);
-    if (!diffMap[taskId]) {
-      loadDiff(taskId, 0, false);
+    setExpandedTaskId(task.id);
+    if (!diffMap[task.id]) {
+      loadDiff(task.id, 0, false);
     }
   };
 
@@ -262,9 +263,20 @@ export function KanbanDiffView({
     const isExpanded = expandedTaskId === task.id;
     const diffPage = diffMap[task.id] ?? null;
     const exitCode = task.verification?.last_exit_code;
+    const isRepair = task.status === 'repair';
 
     return (
-      <article key={task.id} className="sw-card" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <article
+        key={task.id}
+        className="sw-card"
+        style={{
+          padding: 8,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          borderLeft: isRepair ? '3px solid var(--sw-warning)' : undefined,
+        }}
+      >
         <div
           style={{ cursor: 'pointer' }}
           onClick={() => onSelectInspector({ kind: 'task', id: task.id, highlightSeq: task.last_seq ?? undefined })}
@@ -277,6 +289,7 @@ export function KanbanDiffView({
         </div>
 
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', fontSize: 11 }}>
+          {isRepair && <span className="sw-pill sw-pill-warning">repair</span>}
           {task.owner && <span className="sw-pill">{task.owner}</span>}
           <span className="sw-pill">{task.isolation?.mode ?? 'inherit'}</span>
           {exitCode !== null && exitCode !== undefined && (
@@ -294,7 +307,7 @@ export function KanbanDiffView({
           )}
         </div>
 
-        <button className="sw-btn" onClick={() => togglePreview(task.id)}>
+        <button className="sw-btn" onClick={() => togglePreview(task)}>
           {isExpanded ? 'Hide Diff' : 'Preview Diff'}
         </button>
 

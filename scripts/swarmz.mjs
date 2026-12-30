@@ -51,7 +51,7 @@ import {
 } from './lib/adapters/cli-worktree.mjs';
 
 const execFile = promisify(execFileCb);
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 const EXIT = Object.freeze({
   OK: 0,

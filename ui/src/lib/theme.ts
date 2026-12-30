@@ -50,6 +50,13 @@ const TOKEN_ALIAS_MAP: Record<string, string> = {
 
 let currentThemeMode: ThemeMode = 'daemon-arcade';
 let schemeOverride: 'light' | 'dark' | null = null;
+let isSyncingTheme = false;
+
+function setAttrIfChanged(el: HTMLElement, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value);
+  }
+}
 
 export function getShimmerDelayStyle(nowMs: number = Date.now()): { animationDelay: string } {
   return { animationDelay: `-${Math.abs(Math.floor(nowMs)) % SHIMMER_MS}ms` };
@@ -134,41 +141,49 @@ export function applyHostTokenAliases(root: HTMLElement = document.documentEleme
   for (const token of THEME_TOKENS) {
     const val = computed.getPropertyValue(token).trim();
     const alias = TOKEN_ALIAS_MAP[token];
-    if (val && alias) {
+    if (val && alias && root.style.getPropertyValue(alias).trim() !== val) {
       root.style.setProperty(alias, val);
     }
   }
 }
 
 export function syncScheme(root: HTMLElement = document.documentElement): 'light' | 'dark' {
-  if (currentThemeMode === 'daemon-arcade' || currentThemeMode === 'minimal-stealth') {
-    root.setAttribute('data-theme', currentThemeMode);
-    root.setAttribute('data-scheme', 'dark');
-    return 'dark';
+  if (isSyncingTheme) {
+    return root.getAttribute('data-scheme') === 'light' ? 'light' : 'dark';
   }
+  isSyncingTheme = true;
+  try {
+    if (currentThemeMode === 'daemon-arcade' || currentThemeMode === 'minimal-stealth') {
+      setAttrIfChanged(root, 'data-theme', currentThemeMode);
+      setAttrIfChanged(root, 'data-scheme', 'dark');
+      return 'dark';
+    }
 
-  if (schemeOverride) {
-    root.setAttribute('data-theme', 'host-adaptive');
-    root.setAttribute('data-scheme', schemeOverride);
-    return schemeOverride;
+    if (schemeOverride) {
+      setAttrIfChanged(root, 'data-theme', 'host-adaptive');
+      setAttrIfChanged(root, 'data-scheme', schemeOverride);
+      return schemeOverride;
+    }
+
+    const computed = window.getComputedStyle(root);
+    const bg = computed.getPropertyValue('--background').trim();
+    const lum = parseColorLuminance(bg);
+    let scheme: 'light' | 'dark';
+    if (lum !== null) {
+      scheme = lum < 0.5 ? 'dark' : 'light';
+    } else if (typeof window !== 'undefined' && window.matchMedia) {
+      scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } else {
+      scheme = 'dark';
+    }
+
+    setAttrIfChanged(root, 'data-theme', 'host-adaptive');
+    setAttrIfChanged(root, 'data-scheme', scheme);
+    applyHostTokenAliases(root);
+    return scheme;
+  } finally {
+    isSyncingTheme = false;
   }
-
-  const computed = window.getComputedStyle(root);
-  const bg = computed.getPropertyValue('--background').trim();
-  const lum = parseColorLuminance(bg);
-  let scheme: 'light' | 'dark';
-  if (lum !== null) {
-    scheme = lum < 0.5 ? 'dark' : 'light';
-  } else if (typeof window !== 'undefined' && window.matchMedia) {
-    scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  } else {
-    scheme = 'dark';
-  }
-
-  root.setAttribute('data-theme', 'host-adaptive');
-  root.setAttribute('data-scheme', scheme);
-  applyHostTokenAliases(root);
-  return scheme;
 }
 
 export function toggleThemeOverride(
@@ -226,8 +241,12 @@ export function observeHostTokens(
   root: HTMLElement = document.documentElement,
 ): () => void {
   const observer = new MutationObserver(() => {
-    if (currentThemeMode === 'host-adaptive') {
+    if (isSyncingTheme || currentThemeMode !== 'host-adaptive') return;
+    observer.disconnect();
+    try {
       onThemeChange(syncScheme(root));
+    } finally {
+      observer.observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] });
     }
   });
   observer.observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] });
