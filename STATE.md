@@ -1,7 +1,7 @@
 # STATE.md — Canonical Project State (`swarmz`)
 
-> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `be887e5`
-> **Active Stage:** Phases 1–4 Complete & Verified (`98/98` tests, web & MCP Studio bundles built, `doctor.mjs` green) → **Ready for `v0.1.0` release**
+> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `1f56ecf`
+> **Active Stage:** `v0.1.0` Released — Phases 1–4 Complete & Verified (`98/98` tests, web & MCP Studio bundles built, `doctor.mjs` green)
 
 ---
 

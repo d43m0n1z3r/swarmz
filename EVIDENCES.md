@@ -93,3 +93,19 @@
   - Second brain refresh (`graphify update . && node scripts/render-second-brain.mjs`):
     - Graph rebuilt: **`890 nodes, 2,217 edges, 38 communities`** (curated graph backed up to `2026-12-30/`).
     - `graphify-out/graph.html` rendered: **`890 nodes, 2,212 edges, 38 clusters, 854.0 KB`**.
+
+## `EV-007` — `v0.1.0` Release Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `1f56ecf` (`main`) → tagged `v0.1.0`
+- **Version Alignment:** `package.json` `0.1.0` · `ui/package.json` `0.1.0` · `plugin.json` `0.1.0`
+- **Checks Run & Observed Results:**
+  - `npm test` (`node --test tests/*.test.mjs`):
+    - **`tests 98` · `suites 0` · `pass 98` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 4818.698497`** (`exit 0`)
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `1.46s`, `245 modules`):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-BG7ZV--z.css`: **`12.76 kB`** (`gzip: 3.35 kB`)
+    - `ui/dist/web/assets/index-11C3LCVm.js`: **`557.28 kB`** (`gzip: 164.21 kB`)
+  - `npm --prefix ui run build:mcp` (`tsc --noEmit && vite build --mode mcp`): passed (`exit 0`, `1.42s`, `245 modules`):
+    - `ui/dist/mcp/app.html` (renamed from `index.html` **`575.11 kB`** / `gzip: 168.40 kB`): **`561.6 KiB`** self-contained.
+  - `node scripts/doctor.mjs --check-plugin --check-bundle`: passed (`exit 0`) — **`Summary: 11 pass, 1 warn, 0 fail`** (expected `swarmz-state-dir` warning until `swarmz init` runs).

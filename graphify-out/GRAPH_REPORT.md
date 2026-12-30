@@ -1,7 +1,7 @@
 # Graph Report - swarmz  (2026-12-30)
 
 ## Corpus Check
-- 80 files · ~155,789 words
+- 80 files · ~156,267 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `be887e59`
+- Built from commit: `1f56ecfe`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -64,20 +64,20 @@
 6. `README.md Project Overview` - 22 edges
 7. `04 swarmz System Architecture` - 21 edges
 8. `P1-F02: Single-Writer .swarmz/ State Store` - 19 edges
-9. `mutateState()` - 18 edges
-10. `StudioApp()` - 18 edges
+9. `StudioTransport` - 18 edges
+10. `mutateState()` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Built-In CLI Drivers (`scripts/lib/adapters/drivers/`)` --references--> `normalizeUsage()`  [INFERRED]
-  skills/swarmz/references/adapters.md → scripts/lib/adapters/base.mjs
 - `4. Task State Machine (13 States)` --references--> `propagateFaultDomain()`  [INFERRED]
   skills/swarmz/references/state-contract.md → scripts/lib/dag.mjs
+- `Built-In CLI Drivers (`scripts/lib/adapters/drivers/`)` --references--> `normalizeUsage()`  [INFERRED]
+  skills/swarmz/references/adapters.md → scripts/lib/adapters/base.mjs
 - `3. `peer-blackboard`` --references--> `auditDiffAgainstLeases()`  [INFERRED]
   skills/swarmz/references/topologies.md → scripts/lib/leases.mjs
-- `2. Secondary Integration Layer (Phase 4 — Antigravity Plugin)` --references--> `checkTaskLeaseClaim()`  [INFERRED]
-  skills/swarmz/references/adapters.md → scripts/lib/leases.mjs
-- `1. Worktree Isolation & POSIX File Leases` --references--> `auditDiffAgainstLeases()`  [INFERRED]
-  skills/swarmz/references/verification-and-safety.md → scripts/lib/leases.mjs
+- `4. Human Merge Gate & Worktree Preservation` --references--> `archiveRun()`  [INFERRED]
+  skills/swarmz/references/verification-and-safety.md → scripts/lib/state-store.mjs
+- `4. Human Merge Gate & Worktree Preservation` --references--> `removeWorktree()`  [INFERRED]
+  skills/swarmz/references/verification-and-safety.md → scripts/lib/worktree.mjs
 
 ## Import Cycles
 - None detected.
@@ -242,7 +242,7 @@ Cohesion: 0.67
 Nodes (3): overlap(), segmentsCanOverlap(), match()
 
 ## Knowledge Gaps
-- **18 isolated node(s):** `ADR-0010`, `RFC-6455`, `ADR-0004`, `ADR-0010`, `.swarmz/ Single-Writer State Protocol` (+13 more)
+- **18 isolated node(s):** `ADR-0010`, `ADR-0010`, `ADR-0004`, `RFC-6455`, `.swarmz/ Single-Writer State Protocol` (+13 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 258 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -253,7 +253,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.117) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `createStudioServer()` (e.g. with `broadcast()` and `broadcastWsLog()`) actually correct?**
   _`createStudioServer()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ADR-0010`, `RFC-6455`, `ADR-0004` to the rest of the system?**
+- **What connects `ADR-0010`, `ADR-0010`, `ADR-0004` to the rest of the system?**
   _18 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `H-001: Pre-Phase-1 Kickoff Readiness` be split into smaller, more focused modules?**
   _Cohesion score 0.058793650793650794 - nodes in this community are weakly interconnected._

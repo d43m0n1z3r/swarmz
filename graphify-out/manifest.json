@@ -12,9 +12,9 @@
     "semantic_hash": "f8b6478398d151a6446f8014f7f2d10f"
   },
   "README.md": {
-    "mtime": 1798578663.4113212,
-    "seen": 1798578672.5774636,
-    "ast_hash": "25bf1f482c1a6d8fe62d055d24a3ec69",
+    "mtime": 1798611532.4689023,
+    "seen": 1798611539.1015542,
+    "ast_hash": "cfe0a349de12f809453f4b59df5b268a",
     "semantic_hash": ""
   },
   "dev-plan/README.md": {
@@ -96,27 +96,27 @@
     "semantic_hash": "3db6bbabffa05da68d72196e2b4433a6"
   },
   "CHANGELOG.md": {
-    "mtime": 1798578670.267258,
-    "seen": 1798578672.5774581,
-    "ast_hash": "dca02947b23ac02b46ba37dceb74034e",
+    "mtime": 1798611532.3729033,
+    "seen": 1798611539.1015506,
+    "ast_hash": "d331f92aa61f05eba4d35590e9824f92",
     "semantic_hash": ""
   },
   "EVIDENCES.md": {
-    "mtime": 1798575307.7752812,
-    "seen": 1798575321.1297588,
-    "ast_hash": "b607f078473fb23c28fb68690ec1718d",
+    "mtime": 1798611532.852899,
+    "seen": 1798611539.101552,
+    "ast_hash": "b834b107cf1520dbf421ee463b4bbe67",
     "semantic_hash": ""
   },
   "HANDOFFS.md": {
-    "mtime": 1798578663.6073194,
-    "seen": 1798578672.5774617,
-    "ast_hash": "c47f8b5c7de48005ad4d3f11c91535fa",
+    "mtime": 1798611532.7688997,
+    "seen": 1798611539.1015532,
+    "ast_hash": "5938e77b1e332844bbd36e9813361884",
     "semantic_hash": ""
   },
   "STATE.md": {
-    "mtime": 1798578663.51132,
-    "seen": 1798578672.5774655,
-    "ast_hash": "b0f331f7dfe1f043d0b115ead2119bd7",
+    "mtime": 1798611532.5809014,
+    "seen": 1798611539.101555,
+    "ast_hash": "08d2ab94db8f1590b6a650812e93b865",
     "semantic_hash": ""
   },
   "daemon/server.mjs": {

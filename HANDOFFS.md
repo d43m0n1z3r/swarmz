@@ -2,12 +2,12 @@
 
 ---
 
-## `H-004` — Phases 1–4 Complete & Real-User Verified
+## `H-004` — `v0.1.0` Released (Phases 1–4 Complete & Real-User Verified)
 
 - **Date:** `2026-12-30`
-- **Status:** **verified** (all 24 features `P1-F01`–`P4-F06` implemented and tested)
-- **Owner:** Unassigned (ready for `release` `v0.1.0` when requested)
-- **Current Branch:** `main` (base commit: `be887e5`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
+- **Status:** **verified** (`v0.1.0` released; all 24 features `P1-F01`–`P4-F06` complete and tested)
+- **Owner:** Released on `main`
+- **Current Branch:** `main` (base commit: `1f56ecf`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
 
 ### Completed & Verified (Phase 4 + Real-User Fixes Added on Top of `H-003`)
 1. **Antigravity Plugin Bundle (`P4-F01`):** [`plugin.json`](plugin.json), [`mcp_config.json`](mcp_config.json), [`rules/AGENTS.md`](rules/AGENTS.md), [`assets/logo.svg`](assets/logo.svg) (`128x128`), and optional install notes in [`README.md`](README.md).
@@ -23,7 +23,7 @@
    - Local environment wiring (outside repo): `npm link` (`swarmz 0.1.0`), `~/.gemini/config/plugins/swarmz` symlink, `~/.config/opencode/skills/swarmz` symlink, and `~/.config/opencode/commands/swarmz.md`.
 
 ### Exact Next Steps
-1. Optional: run `release` to move `[Unreleased]` entries in [`CHANGELOG.md`](CHANGELOG.md) to `## [0.1.0] - 2026-12-30`, tag `v0.1.0`, and publish a GitHub release.
+1. Release `v0.1.0` is published via annotated tag `v0.1.0` and GitHub Releases; future work begins under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
 2. Note: `doctor.mjs` shows 1 expected warning on a fresh checkout (`swarmz-state-dir: .swarmz/ not yet listed in .git/info/exclude`) until `swarmz init` is run; CLI driver `gemini` is not currently installed on `PATH` (detected: `claude, codex, opencode, tmux`).
 
 ### Blockers & Open Questions

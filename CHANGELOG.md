@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 - **Phase 4 — Antigravity Plugin Bundle, MCP App Bridge, Single-File Studio & Native Adapters (`P4-F01`–`P4-F06`):**
   - Root Antigravity plugin bundle: `plugin.json` (allowlisted metadata + 3 `suggestedPrompts`), `mcp_config.json` (`swarmz_studio`), `rules/AGENTS.md` (plain markdown), `assets/logo.svg` (`128x128`), and optional install instructions in `README.md`.
