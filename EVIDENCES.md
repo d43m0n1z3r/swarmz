@@ -128,3 +128,24 @@
   - **Live Browser QA (`~/Projects/v1/client-portfolio`, `run_20261229210437_d43389`, 37 events, `lease` mode, no mutations):**
     - Zero console/React errors, all HTTP requests `200`.
     - Confirmed live Bunker animation, non-overlapping selected-only speech bubble with leader line, above-the-fold Replay & Steering (`1280×800` & `1440×900`), `Open in tmux` command notice, segment `3/12` replay lock + `LIVE (#8)`, `Checks` (`verify.log`, `out_of_lease`, `repair`), `Log` pretty-printed JSON, `1 STAGE` (`3 urgent`, no duplicate desktop Fleet, `Event #30`), `3 KANBAN` (`repair` badges, `Preview Diff`), `4 GRAPH` (`DAG Waves` readable light text, full `Mentions SVG` & `Hive Honeycomb` names, Replay `Play` `4×` `Even` `#1 → #10 → #21 → #22` + `Return to Live` resetting `Pause → Play`), `37 steps` header, `[CRT]` → `[HOST]` → `[STL]` → `[CRT]` theme cycle without freeze, and keyboard shortcuts `1`, `2`, `3`, `4`, and `Escape` collapsing the auto-selected Inspector to 2 columns.
+
+## `EV-009` — `v0.3.0` Release & Pixel-Art Bunker Visual QA Verification (`2026-12-30`)
+- **Status:** **verified**
+- **Base Commit:** `d93f20f` (`main`) → tagged `v0.3.0`
+- **Version Alignment:** `package.json` `0.3.0` · `ui/package.json` `0.3.0` · `plugin.json` `0.3.0` · `scripts/swarmz.mjs` `0.3.0` · `daemon/mcp-bridge.mjs` `0.3.0` · `ui/src/transport/mcp-client.ts` `0.3.0`
+- **Checks Run & Observed Results:**
+  - `npm --prefix ui run build` (`tsc --noEmit && vite build`): passed (`exit 0`, `2.79s`, `252 modules`):
+    - `ui/dist/web/index.html`: **`0.86 kB`** (`gzip: 0.47 kB`)
+    - `ui/dist/web/assets/index-B3lBj6bO.css`: **`28.96 kB`** (`gzip: 5.79 kB`)
+    - `ui/dist/web/assets/index-B75ZtVLP.js`: **`618.45 kB`** (`gzip: 182.44 kB`)
+  - `npm --prefix ui run build:mcp` (`tsc --noEmit && vite build --mode mcp`): passed (`exit 0`, `2.88s`, `252 modules`):
+    - `ui/dist/mcp/app.html` (renamed from `index.html` **`652.49 kB`** / `gzip: 189.03 kB`): **`637.2 KiB`** self-contained.
+  - `npm test` (`node --test tests/*.test.mjs`):
+    - **`tests 98` · `suites 0` · `pass 98` · `fail 0` · `cancelled 0` · `skipped 0` · `todo 0`**
+    - **`duration_ms 5489.291325`** (`exit 0`)
+  - `node scripts/doctor.mjs --check-plugin --check-bundle`: passed (`exit 0`) — **`Summary: 11 pass, 1 warn, 0 fail`** (expected `swarmz-state-dir` warning until `swarmz init` runs).
+  - **Visual & Functional QA (`qa-verifier` — dark 4-station demo, light `host-adaptive`, and read-only `~/Projects/v1/client-portfolio`):**
+    - `0` console errors, `0` page errors, `0` HTTP `>= 400`.
+    - Pixel-art bunker verified against mockup: 3 left + 5 right tall server racks, 3 animated retro arcade cabinets, 20 glowing cyan/magenta floor conduits, 6 cyan 3D floor junction cubes, 4 depth-layered workstations (`Coding Desk`, `Test Bench`, `Verifier Table`, `Waiting Lounge` tufted sofa/armchair/coffee table), and 4-palette chunky horned pixel daemons (`purple`/`cyan`/`magenta`/`amber`).
+    - Animation verified (`t0 → t2`: **`18,959 / 279,650`** pixels changed, **`6.78%`**); hit-testing passed on all 4 stations; Replay & GIF export passed.
+    - Zero overlapping labels across dark demo, light demo, and real `client-portfolio`; double `#` fixed (`#19 tests pass`); zero vertical letterbox seam (`leftMaxDelta=0`, `rightMaxDelta=0` in dark `[6,9,18]` and light `[216,225,238]`).

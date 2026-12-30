@@ -2,10 +2,39 @@
 
 ---
 
+## `H-006` — `v0.3.0` Released (Hand-Crafted Pixel-Art Linux Ops Arcade Bunker)
+
+- **Date:** `2026-12-30`
+- **Status:** **verified** (`v0.3.0` released; `98/98` tests, `11 pass, 1 warn, 0 fail` doctor, dark/light/client-portfolio visual QA verified)
+- **Owner:** Released on `main`
+- **Current Branch:** `main` (base commit: `d93f20f`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
+
+### Completed & Verified (Added in `v0.3.0`)
+1. **Modular `440 × 256` Pixel-Art Bunker (`ui/src/views/bunker/`):**
+   - [`ui/src/views/bunker/bunker-iso.ts`](ui/src/views/bunker/bunker-iso.ts) & [`ui/src/views/bunker/bunker-room.ts`](ui/src/views/bunker/bunker-room.ts): Isometric projection with `1px` `#0a0e1a` outlines, paneled back walls with coping rim, `12 × 12` beveled checkered floor tiles, 20 axis-aligned glowing cyan/magenta fiber conduits with safe-modulo animated pulses, 6 glowing 3D cyan junction cubes, and seamless outer background edges (`0` pixel seam in dark & light modes).
+   - [`ui/src/views/bunker/bunker-props.ts`](ui/src/views/bunker/bunker-props.ts): 3 tall left + 5 tall right server racks with blade bays, vents, and twinkling LED matrices, plus 3 retro arcade cabinets (teal, magenta, purple) with animated CRTs, marquees, joysticks, coin doors, and side decals.
+   - [`ui/src/views/bunker/bunker-furniture.ts`](ui/src/views/bunker/bunker-furniture.ts): Depth-layered (`back`/`front`) **Coding Desk**, **Test Bench**, **Verifier Table**, and **Waiting Lounge** (tufted purple 2-seater sofa, matching 1-seater armchair, coffee table with glowing cyan note), swivel chairs, and station labels.
+   - [`ui/src/views/bunker/bunker-sprites.ts`](ui/src/views/bunker/bunker-sprites.ts): Cached `24 × 26` pixel-art horned daemons in 4 mockup palettes (`purple`, `cyan`, `magenta`, `amber`) with 3-tone shading and `1px` outlines across `typing_back`, `verifying_back`, `couch_front` (with blink), and 4-frame `walk` poses, plus rounded speech bubbles and name badges.
+   - [`ui/src/views/LivingWorkspace.tsx`](ui/src/views/LivingWorkspace.tsx): Strict painter's-order composition onto `440 × 256` offscreen buffer blitted with `imageSmoothingEnabled = false` and `imageRendering: 'pixelated'`, native-DPI crisp labels/bubbles (selected or hovered daemon only, collision-lifted above station labels, double `#` prevented), top-level `driver` palette fallback, seamless `theme.bgOuter` fill, flicker-free `rAF`, and logical hit-testing.
+   - Aligned all 6 version references to `0.3.0` (`package.json`, `ui/package.json`, `plugin.json`, `scripts/swarmz.mjs`, `daemon/mcp-bridge.mjs`, `ui/src/transport/mcp-client.ts`).
+2. **Visual & Functional QA (`qa-verifier`):**
+   - Verified dark 4-station demo (`purple`/`cyan`/`magenta`/`amber`), light `host-adaptive` mode, and real read-only `~/Projects/v1/client-portfolio` run (`0` console errors, `0` page errors, `0` HTTP `>= 400`).
+   - Verified `t0 → t2` animation (`18,959 / 279,650` pixels changed, `6.78%`), hit-testing on all 4 stations, Replay, GIF export, zero overlapping labels, and zero vertical letterbox seam (`leftMaxDelta=0`, `rightMaxDelta=0` in dark `[6,9,18]` and light `[216,225,238]`).
+
+### Exact Next Steps
+1. Release `v0.3.0` is published via annotated tag `v0.3.0` and GitHub Releases; future work begins under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
+2. Note: `doctor.mjs` shows 1 expected warning on a fresh checkout (`swarmz-state-dir: .swarmz/ not yet listed in .git/info/exclude`) until `swarmz init` is run; CLI driver `gemini` is not currently installed on `PATH` (detected: `claude, codex, opencode, tmux`).
+
+### Blockers & Open Questions
+- **Blockers:** None.
+- **Open Decisions:** None (`ADR-001`–`ADR-011` are locked).
+
+---
+
 ## `H-005` — `v0.2.0` Released (Mockup-Matched 3-Column Studio & Full Browser QA)
 
 - **Date:** `2026-12-30`
-- **Status:** **verified** (`v0.2.0` released; `98/98` tests, `11 pass, 1 warn, 0 fail` doctor, live browser QA verified)
+- **Status:** **verified** (completed; superseded by `H-006`)
 - **Owner:** Released on `main`
 - **Current Branch:** `main` (base commit: `edbf3a9`; remote: `origin` → `https://github.com/d43m0n1z3r/swarmz.git`)
 

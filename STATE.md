@@ -1,7 +1,7 @@
 # STATE.md — Canonical Project State (`swarmz`)
 
-> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `edbf3a9`
-> **Active Stage:** `v0.2.0` Released — Full 3-Column Daemon Arcade Studio Redesign & Browser QA Verified (`98/98` tests)
+> **Updated:** `2026-12-30` · **Branch:** `main` · **Base Commit:** `d93f20f`
+> **Active Stage:** `v0.3.0` Released — Hand-Crafted Pixel-Art Linux Ops Arcade Bunker Verified (`98/98` tests)
 
 ---
 

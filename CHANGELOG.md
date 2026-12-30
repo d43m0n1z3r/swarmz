@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- **Hand-Crafted `440 × 256` Modular Pixel-Art Linux Ops Arcade Bunker (`ui/src/views/bunker/`):**
+  - `bunker-iso.ts` & `bunker-room.ts`: isometric projection (`LOGICAL_W = 440`, `LOGICAL_H = 256`), `1px` `#0a0e1a` outlines, paneled back walls with coping rim, `12 × 12` beveled checkered floor tiles, 20 axis-aligned glowing cyan/magenta fiber conduits with safe-modulo animated pulses, and 6 glowing 3D cyan floor junction cubes.
+  - `bunker-props.ts`: 3 tall left + 5 tall right server racks with blade bays, vents, and twinkling green/cyan/amber/red LED matrices, plus 3 retro arcade cabinets (teal, magenta, purple) with animated pixel CRTs, marquees, joysticks, coin doors, and side decals.
+  - `bunker-furniture.ts`: depth-layered (`back`/`front`) **Coding Desk** (widescreen code monitor, keyboard, mouse, spiral notebook, swivel chair), **Test Bench** (chunky CRT, green PCB, red/amber logic modules, swivel chair), **Verifier Table** (tilted checklist sheet with green checkmarks, 3 upright colored binders, verification pad), **Waiting Lounge** (tufted purple 2-seater sofa, matching 1-seater armchair, low coffee table with glowing cyan note), and station labels.
+  - `bunker-sprites.ts`: cached `24 × 26` pixel-art horned daemons in 4 mockup palettes (`purple`, `cyan`, `magenta`, `amber`) with 3-tone shading and `1px` outlines across `typing_back`, `verifying_back`, `couch_front` (with blink), and 4-frame `walk` poses, plus rounded speech bubbles and name badges.
+
+### Changed
+- Rebuilt `ui/src/views/LivingWorkspace.tsx` to compose the `440 × 256` logical pixel-art buffer in strict painter's order (walls/floor → racks/cabinets → depth-sorted workstations & seated/walking daemons → particles → native-DPI crisp station labels, selected/hovered badges, and speech bubbles), blitted with `imageSmoothingEnabled = false` and `imageRendering: 'pixelated'`.
+- Bumped all version references to `0.3.0` (`package.json`, `ui/package.json`, `plugin.json`, `scripts/swarmz.mjs`, `daemon/mcp-bridge.mjs`, `ui/src/transport/mcp-client.ts`).
+
+### Fixed
+- Eliminated vertical letterbox seam in dark and light modes by matching `bunker-room.ts` elliptical background fade edges to `theme.bgOuter` (`leftMaxDelta=0`, `rightMaxDelta=0`).
+- Prevented name badge and station label collisions by rendering badges/bubbles only for the selected or hovered daemon and lifting them above overlapping station labels.
+- Fixed double `#` prefix in speech bubbles when summary text already starts with `#`.
+- Added top-level `driver` fallback alongside `handle.driver` when selecting daemon sprite palettes.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

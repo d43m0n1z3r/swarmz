@@ -4,7 +4,7 @@
 
 <br />
 
-<img src="https://img.shields.io/badge/STATUS-v0.2.0_%C2%B7_PHASES_1--4_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: v0.2.0 · Phases 1-4 Verified" />
+<img src="https://img.shields.io/badge/STATUS-v0.3.0_%C2%B7_PHASES_1--4_VERIFIED-39FF88?style=for-the-badge&logoColor=060912" alt="Status: v0.3.0 · Phases 1-4 Verified" />
 <img src="https://img.shields.io/badge/CLI--FIRST-CLAUDE_%C2%B7_CODEX_%C2%B7_GEMINI_%C2%B7_OPENCODE-00E5FF?style=for-the-badge&logoColor=060912" alt="CLI-First: Claude, Codex, Gemini, OpenCode" />
 <img src="https://img.shields.io/badge/NODE-%3E%3D20_ESM-39FF88?style=for-the-badge&logo=nodedotjs&logoColor=060912" alt="Node >= 20 ESM" />
 <img src="https://img.shields.io/badge/PLAN-24_FEATURES_%C2%B7_11_ADRS-FF2A6D?style=for-the-badge" alt="24 Features, 11 ADRs" />
@@ -186,7 +186,7 @@ Phase 1  [P1-F01..F06]  Core Skill · .swarmz/ Store · DAG · Leases/Worktrees 
                    └─▶  Phase 4  [P4-F01..F06]  Secondary Antigravity Plugin · MCP App Bridge · Native Adapters
 ```
 
-> **Current state:** **`v0.2.0` released** — mockup-matched 3-column **Daemon Arcade Cabinet** Live Studio (`FleetRail`, 8-rack Isometric **Ops Bunker**, `TaskDagStrip` with segmented neon-green replay bar, neon-framed `InspectorDrawer` with docked steering), all 4 phases (`P1-F01`–`P4-F06`) verified (`98/98` tests passing, web & single-file MCP Studio bundles built, `doctor.mjs --check-plugin --check-bundle` `11 pass, 1 warn, 0 fail`, live browser QA passed against `~/Projects/v1/client-portfolio`, zero root runtime dependencies).
+> **Current state:** **`v0.3.0` released** — hand-crafted `440 × 256` modular pixel-art **Linux Ops Arcade Bunker** (`bunker-{iso,room,props,furniture,sprites}.ts` with 3 arcade cabinets, 8 tall server racks, 4 depth-layered workstations, tufted purple couch/armchair, 4-palette chunky horned daemons, seamless dark/light blending), inside the 3-column **Daemon Arcade Cabinet** Live Studio. All 4 phases (`P1-F01`–`P4-F06`) verified (`98/98` tests passing, web & single-file MCP Studio bundles built, `doctor.mjs --check-plugin --check-bundle` `11 pass, 1 warn, 0 fail`, zero root runtime dependencies).
 
 ---
 

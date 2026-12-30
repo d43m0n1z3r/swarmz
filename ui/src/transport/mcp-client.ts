@@ -243,7 +243,7 @@ export function createMcpClient(opts: {
       if (!stopped) return;
       stopped = false;
 
-      const instance = new App({ name: 'Swarmz Live Studio', version: '0.2.0' }, {});
+      const instance = new App({ name: 'Swarmz Live Studio', version: '0.3.0' }, {});
       app = instance;
 
       // Register ALL handlers synchronously BEFORE calling app.connect()
